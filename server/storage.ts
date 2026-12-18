@@ -4,8 +4,16 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { DATA_DIR, ENV, GENERATED_DIR, UPLOADS_DIR } from './config.js';
 import { BehanceProject, INITIAL_BEHANCE_32 } from './seed/behance32.js';
 
-export type PostPillar = 'PORTFOLIO_SPOTLIGHT' | 'DESIGN_INSIGHT' | 'BTS_BOOKING';
-export type PostFormat = 'SINGLE_1080x1350' | 'CAROUSEL_1080x1350';
+export type PostPillar =
+  | 'WORLD_DESIGN_NEWS'
+  | 'BRAND_POSITIONING'
+  | 'EXTERNAL_CRITIQUE'
+  | 'PORTFOLIO_SPOTLIGHT'
+  | 'DESIGN_INSIGHT'
+  | 'BTS_BOOKING'
+  | 'INTERACTIVE_POLL';
+
+export type PostFormat = 'SINGLE_1080x1350' | 'CAROUSEL_1080x1350' | 'REEL_VIDEO_9x16';
 export type PostStatus = 'PENDING_REVIEW' | 'APPROVED' | 'PUBLISHED' | 'FAILED';
 
 export interface PostSlide {
@@ -20,19 +28,37 @@ export interface PostSlide {
   customImageUrl?: string;
 }
 
+export interface ReelScene {
+  timecode: string; // e.g. "0:00 - 0:04"
+  visualDirection: string;
+  onScreenTextVN: string;
+  onScreenTextEN: string;
+  voiceOverNote?: string;
+}
+
+export interface ReelScript {
+  durationSec: number;
+  musicVibe: string;
+  hasVoiceOver: boolean;
+  scenes: ReelScene[];
+}
+
 export interface FacebookPost {
   id: string;
-  weekLabel: string; // e.g. "2026-W51"
+  weekLabel: string;
   daySlot: 'MON' | 'WED' | 'FRI';
-  scheduledAt: string; // ISO string
+  scheduledAt: string;
   pillar: PostPillar;
   format: PostFormat;
+  sourceMode?: 'ANTIGRAVITY' | 'GEMINI';
   title: string;
   captionVN: string;
   captionEN: string;
   hashtags: string[];
   slides: PostSlide[];
   renderedImageUrls: string[];
+  videoUrl?: string;
+  reelScript?: ReelScript;
   status: PostStatus;
   fbPostId?: string;
   errorMessage?: string;
@@ -168,9 +194,10 @@ export async function saveState(state: StudioState): Promise<void> {
   }
 }
 
-export async function saveRenderedPng(
+export async function saveAssetBuffer(
   relativeFileName: string,
-  pngBuffer: Buffer,
+  buffer: Buffer,
+  contentType: string,
   publicBaseUrl?: string
 ): Promise<string> {
   ensureDirs();
@@ -180,14 +207,14 @@ export async function saveRenderedPng(
   if (!fs.existsSync(parent)) {
     fs.mkdirSync(parent, { recursive: true });
   }
-  fs.writeFileSync(fullPath, pngBuffer);
+  fs.writeFileSync(fullPath, buffer);
 
   const sb = getSupabase();
   if (sb) {
     try {
       const { error } = await sb.storage
         .from('veloce-assets')
-        .upload(safeName, pngBuffer, { contentType: 'image/png', upsert: true });
+        .upload(safeName, buffer, { contentType, upsert: true });
       if (!error) {
         const { data } = sb.storage.from('veloce-assets').getPublicUrl(safeName);
         if (data?.publicUrl) return data.publicUrl;
@@ -199,6 +226,14 @@ export async function saveRenderedPng(
 
   const base = (publicBaseUrl || ENV.PUBLIC_BASE_URL).replace(/\/$/, '');
   return `${base}/generated/${safeName}`;
+}
+
+export async function saveRenderedPng(
+  relativeFileName: string,
+  pngBuffer: Buffer,
+  publicBaseUrl?: string
+): Promise<string> {
+  return saveAssetBuffer(relativeFileName, pngBuffer, 'image/png', publicBaseUrl);
 }
 
 export function isCloudStorageEnabled(): boolean {

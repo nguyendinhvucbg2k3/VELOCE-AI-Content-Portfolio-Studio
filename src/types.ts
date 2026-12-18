@@ -1,6 +1,29 @@
-export type PostPillar = 'PORTFOLIO_SPOTLIGHT' | 'DESIGN_INSIGHT' | 'BTS_BOOKING';
-export type PostFormat = 'SINGLE_1080x1350' | 'CAROUSEL_1080x1350';
+export type PostPillar =
+  | 'WORLD_DESIGN_NEWS'
+  | 'BRAND_POSITIONING'
+  | 'EXTERNAL_CRITIQUE'
+  | 'PORTFOLIO_SPOTLIGHT'
+  | 'DESIGN_INSIGHT'
+  | 'BTS_BOOKING'
+  | 'INTERACTIVE_POLL';
+
+export type PostFormat = 'SINGLE_1080x1350' | 'CAROUSEL_1080x1350' | 'REEL_VIDEO_9x16';
 export type PostStatus = 'PENDING_REVIEW' | 'APPROVED' | 'PUBLISHED' | 'FAILED';
+
+export interface ReelScene {
+  timecode: string;
+  visualDirection: string;
+  onScreenTextVN: string;
+  onScreenTextEN: string;
+  voiceOverNote?: string;
+}
+
+export interface ReelScript {
+  durationSec: number;
+  musicVibe: string;
+  hasVoiceOver: boolean;
+  scenes: ReelScene[];
+}
 
 export interface PostSlide {
   badge: string;
@@ -21,12 +44,15 @@ export interface FacebookPost {
   scheduledAt: string;
   pillar: PostPillar;
   format: PostFormat;
+  sourceMode?: 'ANTIGRAVITY' | 'GEMINI';
   title: string;
   captionVN: string;
   captionEN: string;
   hashtags: string[];
   slides: PostSlide[];
   renderedImageUrls: string[];
+  videoUrl?: string;
+  reelScript?: ReelScript;
   status: PostStatus;
   fbPostId?: string;
   errorMessage?: string;

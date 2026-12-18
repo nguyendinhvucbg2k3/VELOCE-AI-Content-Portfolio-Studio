@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  Film,
   Loader2,
   Send,
   Sparkles,
   Trash2,
+  Upload,
   Wand2,
 } from 'lucide-react';
 import { api } from '../api';
@@ -83,6 +85,21 @@ export const FacebookStudio: React.FC<{
   const handleDelete = async (id: string) => {
     await api.deletePost(id);
     await onRefresh();
+  };
+
+  const handleVideoUpload = async (id: string, files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setBusy(`vid-${id}`);
+    try {
+      await api.uploadPostVideo(id, file);
+      await onRefresh();
+      showToast('Đã tải video MP4 Reels lên thành công! Bấm "Đăng ngay lên FB" hoặc chờ Cron tự đăng.');
+    } catch (e: any) {
+      showToast(`Lỗi upload video: ${e.message}`);
+    } finally {
+      setBusy(null);
+    }
   };
 
   const statusBadge = (status: FacebookPost['status']) => {
@@ -186,6 +203,14 @@ export const FacebookStudio: React.FC<{
                   <span className="rounded bg-[#1E96FC] px-2 py-0.5 font-mono-tech text-xs font-bold text-[#040811]">
                     {post.daySlot} • {post.weekLabel}
                   </span>
+                  <span className="rounded border border-slate-700 bg-[#060D1A] px-2 py-0.5 font-mono-tech text-[10px] text-[#C8D4E3]">
+                    {post.pillar.replace(/_/g, ' ')}
+                  </span>
+                  {post.sourceMode === 'ANTIGRAVITY' && (
+                    <span className="rounded border border-purple-500/40 bg-purple-500/15 px-2 py-0.5 font-mono-tech text-[10px] text-purple-300">
+                      ANTIGRAVITY CURATED
+                    </span>
+                  )}
                   <span className="font-mono-tech text-xs text-slate-400">
                     {new Date(post.scheduledAt).toLocaleString('vi-VN')}
                   </span>
@@ -227,6 +252,61 @@ export const FacebookStudio: React.FC<{
               {post.errorMessage && (
                 <div className="mt-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                   {post.errorMessage}
+                </div>
+              )}
+
+              {/* Video / Reels Preview & Storyboard */}
+              {(post.format === 'REEL_VIDEO_9x16' || post.videoUrl || post.reelScript) && (
+                <div className="mt-4 rounded-xl border border-purple-500/30 bg-[#060D1A] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-mono-tech text-xs text-purple-300">
+                      <Film className="h-4 w-4" /> FACEBOOK REELS / VIDEO (9:16)
+                      {post.reelScript && (
+                        <span>
+                          • {post.reelScript.durationSec}s • {post.reelScript.musicVibe} •{' '}
+                          {post.reelScript.hasVoiceOver ? 'Có Voice-Over AI' : 'Nhạc nền + Chữ chạy song ngữ'}
+                        </span>
+                      )}
+                    </div>
+                    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs font-semibold text-purple-200 hover:bg-purple-500 hover:text-white">
+                      {busy === `vid-${post.id}` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" />
+                      )}
+                      {post.videoUrl ? 'Đổi file Video MP4' : 'Upload Video MP4 Reels'}
+                      <input
+                        type="file"
+                        accept="video/mp4,video/quicktime"
+                        className="hidden"
+                        onChange={(e) => handleVideoUpload(post.id, e.target.files)}
+                      />
+                    </label>
+                  </div>
+
+                  {post.videoUrl && (
+                    <video
+                      src={post.videoUrl}
+                      controls
+                      className="mt-3 max-h-80 rounded-lg border border-slate-700 bg-black"
+                    />
+                  )}
+
+                  {post.reelScript?.scenes && post.reelScript.scenes.length > 0 && (
+                    <div className="mt-3 grid gap-2 md:grid-cols-2">
+                      {post.reelScript.scenes.map((sc, sIdx) => (
+                        <div key={sIdx} className="rounded-lg border border-slate-800 bg-[#0B1D3A]/60 p-3 text-xs">
+                          <div className="font-mono-tech text-[11px] text-[#1E96FC]">{sc.timecode}</div>
+                          <div className="mt-1 font-semibold text-white">{sc.onScreenTextVN}</div>
+                          <div className="text-slate-400">{sc.onScreenTextEN}</div>
+                          <div className="mt-1.5 text-[11px] text-slate-300">Visual: {sc.visualDirection}</div>
+                          {sc.voiceOverNote && (
+                            <div className="mt-1 text-[11px] text-amber-300">VO: {sc.voiceOverNote}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 

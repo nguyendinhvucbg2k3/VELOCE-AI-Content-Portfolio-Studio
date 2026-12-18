@@ -8,6 +8,7 @@ import {
   FacebookPost,
   isCloudStorageEnabled,
   loadState,
+  saveAssetBuffer,
   saveState,
 } from '../storage.js';
 import {
@@ -21,7 +22,9 @@ import {
 } from '../services/renderer.js';
 import {
   exchangeLongLivedToken,
+  getPageAnalyticsAndPosts,
   publishPostToFacebook,
+  replyToFacebookComment,
   testFacebookConnection,
 } from '../services/facebook.js';
 
@@ -250,11 +253,111 @@ apiRouter.post('/facebook/posts/:id/publish', async (req, res) => {
   res.json({ ok: result.ok, post, error: result.error });
 });
 
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 },
+});
+
 apiRouter.delete('/facebook/posts/:id', async (req, res) => {
   const state = await loadState();
   state.posts = state.posts.filter((p) => p.id !== req.params.id);
   await saveState(state);
   res.json({ ok: true });
+});
+
+apiRouter.post('/facebook/posts/:id/upload-video', videoUpload.single('video'), async (req, res) => {
+  try {
+    const state = await loadState();
+    const post = state.posts.find((p) => p.id === req.params.id);
+    if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+    if (!req.file) return res.status(400).json({ ok: false, error: 'Chưa chọn file video MP4' });
+
+    const ext = path.extname(req.file.originalname) || '.mp4';
+    const videoUrl = await saveAssetBuffer(
+      `videos/${post.id}_${Date.now()}${ext}`,
+      req.file.buffer,
+      req.file.mimetype || 'video/mp4',
+      state.settings.publicBaseUrl
+    );
+    post.videoUrl = videoUrl;
+    post.format = 'REEL_VIDEO_9x16';
+    post.updatedAt = new Date().toISOString();
+    await saveState(state);
+    res.json({ ok: true, post });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Upload video failed' });
+  }
+});
+
+apiRouter.get('/facebook/insights', async (_req, res) => {
+  const state = await loadState();
+  const result = await getPageAnalyticsAndPosts(
+    state.settings.fbPageId || '',
+    state.settings.fbPageAccessToken || ''
+  );
+  res.json(result);
+});
+
+apiRouter.post('/facebook/comments/:commentId/reply', async (req, res) => {
+  const state = await loadState();
+  const message = String(req.body?.message || '').trim();
+  const result = await replyToFacebookComment(
+    req.params.commentId,
+    message,
+    state.settings.fbPageAccessToken || ''
+  );
+  res.json(result);
+});
+
+// Antigravity Creative Director Bridge: push curated weekly posts (Post, Carousel, Reels) directly into Studio
+apiRouter.post('/antigravity/import-plan', async (req, res) => {
+  try {
+    const secret = req.headers['x-cron-secret'];
+    if (secret && secret !== ENV.CRON_SECRET) {
+      return res.status(401).json({ ok: false, error: 'Unauthorized secret' });
+    }
+    const state = await loadState();
+    const incoming = Array.isArray(req.body?.posts) ? req.body.posts : [];
+    if (incoming.length === 0) {
+      return res.status(400).json({ ok: false, error: 'Payload phải có mảng posts[]' });
+    }
+
+    const now = new Date().toISOString();
+    const created: FacebookPost[] = [];
+    for (const item of incoming) {
+      const post: FacebookPost = {
+        id: item.id || `ag-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        weekLabel: item.weekLabel || 'ANTIGRAVITY',
+        daySlot: item.daySlot || 'MON',
+        scheduledAt: item.scheduledAt || now,
+        pillar: item.pillar || 'WORLD_DESIGN_NEWS',
+        format: item.format || 'CAROUSEL_1080x1350',
+        sourceMode: 'ANTIGRAVITY',
+        title: item.title || 'Antigravity Curated Post',
+        captionVN: item.captionVN || '',
+        captionEN: item.captionEN || '',
+        hashtags: Array.isArray(item.hashtags) ? item.hashtags : ['#VeloceDesign', '#2DGraphicDesign'],
+        slides: Array.isArray(item.slides) ? item.slides : [],
+        renderedImageUrls: [],
+        videoUrl: item.videoUrl,
+        reelScript: item.reelScript,
+        status: item.autoApprove ? 'APPROVED' : 'PENDING_REVIEW',
+        createdAt: now,
+        updatedAt: now,
+      };
+      if (post.slides.length > 0) {
+        post.renderedImageUrls = await renderAllSlidesForPost(post, state.settings.publicBaseUrl);
+      }
+      created.push(post);
+    }
+
+    state.posts = [...created, ...state.posts];
+    state.lastWeeklyGeneration = now;
+    await saveState(state);
+    res.json({ ok: true, count: created.length, posts: created });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Import plan failed' });
+  }
 });
 
 // Cron endpoints for GitHub Actions (free tier)

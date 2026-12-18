@@ -44,6 +44,21 @@ export const api = {
       method: 'POST',
     }),
   deletePost: (id: string) => request<{ ok: boolean }>(`/api/facebook/posts/${id}`, { method: 'DELETE' }),
+  uploadPostVideo: (id: string, file: File) => {
+    const fd = new FormData();
+    fd.append('video', file);
+    return request<{ ok: boolean; post: FacebookPost }>(`/api/facebook/posts/${id}/upload-video`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+  getFacebookInsights: () =>
+    request<{ ok: boolean; page?: any; recentPosts?: any[]; error?: string }>('/api/facebook/insights'),
+  replyFacebookComment: (commentId: string, message: string) =>
+    request<{ ok: boolean; replyId?: string; error?: string }>(
+      `/api/facebook/comments/${commentId}/reply`,
+      { method: 'POST', body: JSON.stringify({ message }) }
+    ),
 
   updateBehance: (id: string, payload: Partial<BehanceProject>) =>
     request<{ ok: boolean; project: BehanceProject }>(`/api/behance/projects/${id}`, {

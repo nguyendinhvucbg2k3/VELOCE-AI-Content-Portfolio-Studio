@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Calendar, Layers, LayoutDashboard, Loader2, Settings } from 'lucide-react';
+import { BarChart3, Calendar, Layers, LayoutDashboard, Loader2, Settings } from 'lucide-react';
 import { api } from './api';
 import { StudioStateResponse } from './types';
 import { OverviewAudit } from './components/OverviewAudit';
 import { FacebookStudio } from './components/FacebookStudio';
 import { BehanceStudio } from './components/BehanceStudio';
 import { SetupGuide } from './components/SetupGuide';
+import { FanpageInsights } from './components/FanpageInsights';
 
-type TabKey = 'audit' | 'facebook' | 'behance' | 'setup';
+type TabKey = 'audit' | 'facebook' | 'insights' | 'behance' | 'setup';
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('audit');
@@ -31,6 +32,7 @@ export default function App() {
   const navItems: { key: TabKey; label: string; icon: React.ReactNode }[] = [
     { key: 'audit', label: 'Audit & Hồ sơ', icon: <LayoutDashboard className="h-4 w-4" /> },
     { key: 'facebook', label: 'Facebook Auto (3/tuần)', icon: <Calendar className="h-4 w-4" /> },
+    { key: 'insights', label: 'Insights & Bình luận', icon: <BarChart3 className="h-4 w-4" /> },
     { key: 'behance', label: 'Behance 32 Dự án', icon: <Layers className="h-4 w-4" /> },
     { key: 'setup', label: 'Cài đặt & Deploy 0đ', icon: <Settings className="h-4 w-4" /> },
   ];
@@ -88,6 +90,7 @@ export default function App() {
           <>
             {tab === 'audit' && <OverviewAudit state={state} onGoTab={setTab} />}
             {tab === 'facebook' && <FacebookStudio state={state} onRefresh={load} />}
+            {tab === 'insights' && <FanpageInsights />}
             {tab === 'behance' && <BehanceStudio state={state} onRefresh={load} />}
             {tab === 'setup' && <SetupGuide state={state} onRefresh={load} />}
           </>
