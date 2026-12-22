@@ -116,8 +116,11 @@ function wrapLines(text: string, maxChars: number, maxLines: number): string[] {
       current = candidate;
     } else {
       if (current) lines.push(current);
+      if (lines.length >= maxLines) {
+        current = '';
+        break;
+      }
       current = w;
-      if (lines.length >= maxLines - 1) break;
     }
   }
   if (current && lines.length < maxLines) {
