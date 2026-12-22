@@ -300,7 +300,7 @@ function renderBrandSignatureFrame(
 
     <!-- Bottom Signature inside Safe Zone (x: 130 -> 950) -->
     <line x1="130" y1="1268" x2="950" y2="1268" stroke="${textCol}" stroke-opacity="0.18" stroke-width="1.5"/>
-    <text x="130" y="1304" font-family="JetBrains Mono" font-weight="500" font-size="14" fill="${subCol}">BEHANCE.NET/TNDVVELOCE${creditTag ? `  •  ${creditTag.toUpperCase().slice(0, 28)}` : ''}</text>
+    <text x="130" y="1304" font-family="JetBrains Mono" font-weight="500" font-size="14" fill="${subCol}">BEHANCE.NET/TNDVVELOCE${creditTag ? `  •  ${escapeXml(creditTag.toUpperCase().slice(0, 28))}` : ''}</text>
     <text x="950" y="1304" text-anchor="end" font-family="Chakra Petch" font-weight="700" font-size="16" fill="${textCol}">BUILT FOR REAL-TIME.</text>
   `;
 }
