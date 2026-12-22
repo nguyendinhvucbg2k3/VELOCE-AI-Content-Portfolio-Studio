@@ -4,19 +4,24 @@ import path from 'path';
 import multer from 'multer';
 import archiver from 'archiver';
 import { ENV, GENERATED_DIR, UPLOADS_DIR, VELOCE_BRAND } from '../config.js';
+import { PILLAR_META } from '../seed/topicBank.js';
 import {
   FacebookPost,
   isCloudStorageEnabled,
   loadState,
   saveAssetBuffer,
   saveState,
+  StudioAsset,
 } from '../storage.js';
 import {
+  createPostFromTopicItem,
   enhanceBehanceProjectWithAI,
+  generateAndStoreAiArtwork,
   generateWeeklyFacebookPosts,
   rewritePostWithInstruction,
 } from '../services/gemini.js';
 import {
+  MOOD_PALETTES,
   renderBehanceMasterPackage,
   renderFacebookSlide,
 } from '../services/renderer.js';
@@ -44,6 +49,11 @@ const upload = multer({
   limits: { fileSize: 15 * 1024 * 1024 },
 });
 
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 },
+});
+
 function maskSecret(val?: string): string {
   if (!val) return '';
   if (val.length <= 8) return '••••••••';
@@ -53,7 +63,14 @@ function maskSecret(val?: string): string {
 async function renderAllSlidesForPost(post: FacebookPost, publicBaseUrl?: string): Promise<string[]> {
   const urls: string[] = [];
   for (let i = 0; i < post.slides.length; i++) {
-    const url = await renderFacebookSlide(post.id, i, post.slides.length, post.slides[i], publicBaseUrl);
+    const url = await renderFacebookSlide(
+      post.id,
+      i,
+      post.slides.length,
+      post.slides[i],
+      publicBaseUrl,
+      post.colorMood
+    );
     urls.push(url);
   }
   return urls;
@@ -62,6 +79,7 @@ async function renderAllSlidesForPost(post: FacebookPost, publicBaseUrl?: string
 apiRouter.get('/health', (_req, res) => {
   res.json({
     ok: true,
+    version: '3.0.0-art-first',
     service: 'veloce-ai-studio',
     cloudStorage: isCloudStorageEnabled(),
     timestamp: new Date().toISOString(),
@@ -72,6 +90,8 @@ apiRouter.get('/state', async (_req, res) => {
   const state = await loadState();
   res.json({
     brand: VELOCE_BRAND,
+    pillars: PILLAR_META,
+    moods: MOOD_PALETTES,
     cloudStorage: isCloudStorageEnabled(),
     settings: {
       ...state.settings,
@@ -85,6 +105,8 @@ apiRouter.get('/state', async (_req, res) => {
     },
     posts: state.posts,
     behanceProjects: state.behanceProjects,
+    assets: state.assets,
+    topics: state.topics,
     lastWeeklyGeneration: state.lastWeeklyGeneration,
   });
 });
@@ -117,6 +139,133 @@ apiRouter.post('/settings', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ================= ASSET LIBRARY (KHO TÁC PHẨM VELOCE & AI ART) =================
+
+apiRouter.post('/assets/upload', memoryUpload.single('file'), async (req, res) => {
+  try {
+    const state = await loadState();
+    if (!req.file) return res.status(400).json({ ok: false, error: 'Thiếu file ảnh' });
+    const ext = path.extname(req.file.originalname) || '.png';
+    const fileName = `library/art_${Date.now()}_${Math.random().toString(36).slice(2, 6)}${ext}`;
+    const url = await saveAssetBuffer(
+      fileName,
+      req.file.buffer,
+      req.file.mimetype || 'image/png',
+      state.settings.publicBaseUrl
+    );
+    const asset: StudioAsset = {
+      id: `ast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+      title: String(req.body?.title || req.file.originalname.replace(/\.[^.]+$/, '')),
+      category: (req.body?.category as StudioAsset['category']) || 'ESPORTS_KEY_VISUAL',
+      url,
+      sourcePath: req.body?.sourcePath,
+      dominantMood: req.body?.dominantMood,
+      createdAt: new Date().toISOString(),
+    };
+    state.assets = [asset, ...state.assets];
+    await saveState(state);
+    res.json({ ok: true, asset });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Upload asset failed' });
+  }
+});
+
+apiRouter.post('/assets/generate-ai', async (req, res) => {
+  try {
+    const state = await loadState();
+    const prompt = String(req.body?.prompt || '').trim();
+    if (!prompt) return res.status(400).json({ ok: false, error: 'Vui lòng nhập mô tả ảnh nghệ thuật' });
+
+    const url = await generateAndStoreAiArtwork(prompt, state.settings.publicBaseUrl);
+    const asset: StudioAsset = {
+      id: `ai-${Date.now().toString(36)}`,
+      title: req.body?.title || `AI Art: ${prompt.slice(0, 42)}`,
+      category: 'AI_GENERATED',
+      url,
+      createdAt: new Date().toISOString(),
+    };
+    state.assets = [asset, ...state.assets];
+    await saveState(state);
+    res.json({ ok: true, asset });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'AI image generation failed' });
+  }
+});
+
+apiRouter.delete('/assets/:id', async (req, res) => {
+  const state = await loadState();
+  state.assets = state.assets.filter((a) => a.id !== req.params.id);
+  await saveState(state);
+  res.json({ ok: true });
+});
+
+// ================= CONTENT MATRIX & TOPIC BANK (5 TRỤ CỘT) =================
+
+apiRouter.post('/topics', async (req, res) => {
+  const state = await loadState();
+  const body = req.body || {};
+  const item = {
+    id: `tp-${Date.now().toString(36)}`,
+    pillar: body.pillar || 'P3_DESIGN_ENCYCLOPEDIA',
+    titleVN: body.titleVN || 'Chủ đề thiết kế mới',
+    titleEN: body.titleEN || 'New Design Topic',
+    hookIdea: body.hookIdea || '',
+    recommendedFormat: body.recommendedFormat || 'CAROUSEL_1080x1350',
+    recommendedLayout: body.recommendedLayout || 'MAGAZINE_EDITORIAL',
+    recommendedMood: body.recommendedMood || 'RISO_CREAM',
+    referenceSource: body.referenceSource,
+    status: 'READY' as const,
+  };
+  state.topics = [item, ...state.topics];
+  await saveState(state);
+  res.json({ ok: true, topic: item });
+});
+
+apiRouter.post('/topics/:id/create-post', async (req, res) => {
+  try {
+    const state = await loadState();
+    const topic = state.topics.find((t) => t.id === req.params.id);
+    if (!topic) return res.status(404).json({ ok: false, error: 'Topic not found' });
+
+    const lastMood = state.posts[0]?.colorMood;
+    const draft = await createPostFromTopicItem(
+      state.settings.geminiApiKey || '',
+      topic,
+      state.assets,
+      lastMood
+    );
+
+    // Auto-generate AI illustration if slide doesn't have an artwork yet
+    for (const s of draft.slides) {
+      if (!s.customImageUrl && s.artPrompt) {
+        try {
+          s.customImageUrl = await generateAndStoreAiArtwork(s.artPrompt, state.settings.publicBaseUrl);
+        } catch {
+          // Renderer has rich generative vector poster art fallback
+        }
+      }
+    }
+
+    const now = new Date().toISOString();
+    const post: FacebookPost = {
+      ...draft,
+      renderedImageUrls: [],
+      status: 'PENDING_REVIEW',
+      createdAt: now,
+      updatedAt: now,
+    };
+    post.renderedImageUrls = await renderAllSlidesForPost(post, state.settings.publicBaseUrl);
+    topic.status = 'SCHEDULED';
+    state.posts = [post, ...state.posts];
+    await saveState(state);
+    res.json({ ok: true, post });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Create post from topic failed' });
+  }
+});
+
+// ================= FACEBOOK STUDIO V3 =================
+
 apiRouter.post('/facebook/test', async (_req, res) => {
   const state = await loadState();
   const result = await testFacebookConnection(
@@ -138,21 +287,35 @@ apiRouter.post('/facebook/exchange-token', async (req, res) => {
 apiRouter.post('/facebook/generate-week', async (req, res) => {
   try {
     const state = await loadState();
-    const { projectId, topicHint } = req.body || {};
+    const { projectId, topicHint, withAiArt } = req.body || {};
     const featuredProject =
       state.behanceProjects.find((p) => p.id === projectId) ||
       state.behanceProjects.find((p) => p.recommendation === 'FEATURE_TOP6') ||
       state.behanceProjects[0];
 
+    const lastMood = state.posts[0]?.colorMood;
     const generated = await generateWeeklyFacebookPosts(
       state.settings.geminiApiKey || '',
       featuredProject,
-      topicHint
+      topicHint,
+      state.assets,
+      lastMood
     );
 
     const now = new Date().toISOString();
     const createdPosts: FacebookPost[] = [];
     for (const draft of generated) {
+      if (withAiArt !== false) {
+        for (const s of draft.slides) {
+          if (!s.customImageUrl && s.artPrompt) {
+            try {
+              s.customImageUrl = await generateAndStoreAiArtwork(s.artPrompt, state.settings.publicBaseUrl);
+            } catch {
+              // fallback to built-in generative poster vector art
+            }
+          }
+        }
+      }
       const post: FacebookPost = {
         ...draft,
         renderedImageUrls: [],
@@ -174,6 +337,70 @@ apiRouter.post('/facebook/generate-week', async (req, res) => {
   }
 });
 
+apiRouter.post('/facebook/posts/:id/slides/:slideIdx/generate-art', async (req, res) => {
+  try {
+    const state = await loadState();
+    const post = state.posts.find((p) => p.id === req.params.id);
+    if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+    const idx = Number(req.params.slideIdx);
+    const slide = post.slides[idx];
+    if (!slide) return res.status(404).json({ ok: false, error: 'Slide not found' });
+
+    const prompt = String(req.body?.prompt || slide.artPrompt || slide.headlineEN || post.title);
+    const artUrl = await generateAndStoreAiArtwork(prompt, state.settings.publicBaseUrl);
+    slide.customImageUrl = artUrl;
+    slide.artPrompt = prompt;
+    if (!slide.layout || slide.layout === 'SWISS_POSTER_VISUAL') {
+      slide.layout = idx === 0 ? 'MAGAZINE_EDITORIAL' : 'GALLERY_FULL_ART';
+    }
+
+    state.assets = [
+      {
+        id: `ai-${Date.now().toString(36)}`,
+        title: `AI Illustration — ${post.title.slice(0, 32)}`,
+        category: 'AI_GENERATED',
+        url: artUrl,
+        createdAt: new Date().toISOString(),
+      },
+      ...state.assets,
+    ];
+
+    post.renderedImageUrls = await renderAllSlidesForPost(post, state.settings.publicBaseUrl);
+    post.updatedAt = new Date().toISOString();
+    await saveState(state);
+    res.json({ ok: true, post, artUrl });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Generate slide art failed' });
+  }
+});
+
+apiRouter.post('/facebook/posts/:id/slides/:slideIdx/style', async (req, res) => {
+  try {
+    const state = await loadState();
+    const post = state.posts.find((p) => p.id === req.params.id);
+    if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+    const idx = Number(req.params.slideIdx);
+    const slide = post.slides[idx];
+    if (!slide) return res.status(404).json({ ok: false, error: 'Slide not found' });
+
+    const { layout, colorMood, customImageUrl, secondaryImageUrl } = req.body || {};
+    if (layout) slide.layout = layout;
+    if (colorMood) {
+      slide.colorMood = colorMood;
+      if (idx === 0) post.colorMood = colorMood;
+    }
+    if (customImageUrl !== undefined) slide.customImageUrl = customImageUrl;
+    if (secondaryImageUrl !== undefined) slide.secondaryImageUrl = secondaryImageUrl;
+
+    post.renderedImageUrls = await renderAllSlidesForPost(post, state.settings.publicBaseUrl);
+    post.updatedAt = new Date().toISOString();
+    await saveState(state);
+    res.json({ ok: true, post });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Update slide style failed' });
+  }
+});
+
 apiRouter.patch('/facebook/posts/:id', async (req, res) => {
   const state = await loadState();
   const post = state.posts.find((p) => p.id === req.params.id);
@@ -187,6 +414,7 @@ apiRouter.patch('/facebook/posts/:id', async (req, res) => {
   if (typeof body.scheduledAt === 'string') post.scheduledAt = body.scheduledAt;
   if (Array.isArray(body.slides)) post.slides = body.slides;
   if (typeof body.status === 'string') post.status = body.status;
+  if (typeof body.colorMood === 'string') post.colorMood = body.colorMood;
 
   if (body.rerender !== false) {
     post.renderedImageUrls = await renderAllSlidesForPost(post, state.settings.publicBaseUrl);
@@ -253,11 +481,6 @@ apiRouter.post('/facebook/posts/:id/publish', async (req, res) => {
   res.json({ ok: result.ok, post, error: result.error });
 });
 
-const videoUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024 },
-});
-
 apiRouter.delete('/facebook/posts/:id', async (req, res) => {
   const state = await loadState();
   state.posts = state.posts.filter((p) => p.id !== req.params.id);
@@ -265,7 +488,7 @@ apiRouter.delete('/facebook/posts/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
-apiRouter.post('/facebook/posts/:id/upload-video', videoUpload.single('video'), async (req, res) => {
+apiRouter.post('/facebook/posts/:id/upload-video', memoryUpload.single('video'), async (req, res) => {
   try {
     const state = await loadState();
     const post = state.posts.find((p) => p.id === req.params.id);
@@ -309,7 +532,6 @@ apiRouter.post('/facebook/comments/:commentId/reply', async (req, res) => {
   res.json(result);
 });
 
-// Antigravity Creative Director Bridge: push curated weekly posts (Post, Carousel, Reels) directly into Studio
 apiRouter.post('/antigravity/import-plan', async (req, res) => {
   try {
     const secret = req.headers['x-cron-secret'];
@@ -317,6 +539,9 @@ apiRouter.post('/antigravity/import-plan', async (req, res) => {
       return res.status(401).json({ ok: false, error: 'Unauthorized secret' });
     }
     const state = await loadState();
+    if (req.body?.replacePending) {
+      state.posts = state.posts.filter((p) => p.status === 'PUBLISHED');
+    }
     const incoming = Array.isArray(req.body?.posts) ? req.body.posts : [];
     if (incoming.length === 0) {
       return res.status(400).json({ ok: false, error: 'Payload phải có mảng posts[]' });
@@ -330,8 +555,10 @@ apiRouter.post('/antigravity/import-plan', async (req, res) => {
         weekLabel: item.weekLabel || 'ANTIGRAVITY',
         daySlot: item.daySlot || 'MON',
         scheduledAt: item.scheduledAt || now,
-        pillar: item.pillar || 'WORLD_DESIGN_NEWS',
+        pillar: item.pillar || 'P4_WORLD_NEWS_AI',
         format: item.format || 'CAROUSEL_1080x1350',
+        colorMood: item.colorMood,
+        referenceSource: item.referenceSource,
         sourceMode: 'ANTIGRAVITY',
         title: item.title || 'Antigravity Curated Post',
         captionVN: item.captionVN || '',
@@ -360,7 +587,7 @@ apiRouter.post('/antigravity/import-plan', async (req, res) => {
   }
 });
 
-// Cron endpoints for GitHub Actions (free tier)
+// Cron endpoints for GitHub Actions
 apiRouter.post('/cron/:action', async (req, res) => {
   const secret = req.headers['x-cron-secret'];
   if (secret !== ENV.CRON_SECRET) {
@@ -373,7 +600,10 @@ apiRouter.post('/cron/:action', async (req, res) => {
       state.behanceProjects[0];
     const generated = await generateWeeklyFacebookPosts(
       state.settings.geminiApiKey || '',
-      featuredProject
+      featuredProject,
+      undefined,
+      state.assets,
+      state.posts[0]?.colorMood
     );
     const now = new Date().toISOString();
     const created: FacebookPost[] = [];
@@ -544,7 +774,7 @@ apiRouter.get('/behance/projects/:id/export-zip', async (req, res) => {
   const seoMd = `# ${proj.code} — ${proj.standardizedTitleEN}
 ## Tiếng Việt: ${proj.standardizedTitleVN}
 
-### 1. Project Title (Copy-paste lên Behance)
+### 1. Project Title
 \`${proj.standardizedTitleEN}\`
 
 ### 2. Project Description (Song ngữ VN – EN)
@@ -561,12 +791,8 @@ Contact: ${VELOCE_BRAND.email} | Facebook: ${VELOCE_BRAND.facebookUrl}
 ### 3. Tools Used
 ${proj.tools.join(', ')}
 
-### 4. SEO Tags (Copy từng tag)
+### 4. SEO Tags
 ${proj.tags.join(', ')}
-
-### 5. Thứ tự Upload Ảnh (Kéo thả đúng thứ tự file)
-1. Upload \`00_Cover_1616x1264.png\` làm **Project Cover** (tỷ lệ chuẩn 4:3, không bị cắt chữ).
-2. Upload lần lượt \`01_Hero_Banner_1400px.png\` → \`02_Brief_and_Concept_1400px.png\` → \`03_Visual_System_1400px.png\` → \`04_Deliverables_Gallery_1400px.png\` → \`05_Footer_CTA_1400px.png\` vào thân bài (chọn **Module Spacing: 0px** để nối mạch mượt mà).
 `;
 
   archive.append(seoMd, { name: 'Behance_SEO_Bilingual.md' });

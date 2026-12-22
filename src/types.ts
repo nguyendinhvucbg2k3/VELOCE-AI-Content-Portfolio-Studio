@@ -1,4 +1,12 @@
+export type PillarCode =
+  | 'P1_ART_SHOWCASE'
+  | 'P2_BEFORE_AFTER'
+  | 'P3_DESIGN_ENCYCLOPEDIA'
+  | 'P4_WORLD_NEWS_AI'
+  | 'P5_CREATIVE_LIFE_BOOKING';
+
 export type PostPillar =
+  | PillarCode
   | 'WORLD_DESIGN_NEWS'
   | 'BRAND_POSITIONING'
   | 'EXTERNAL_CRITIQUE'
@@ -7,8 +15,40 @@ export type PostPillar =
   | 'BTS_BOOKING'
   | 'INTERACTIVE_POLL';
 
+export type SlideLayout =
+  | 'MAGAZINE_EDITORIAL'
+  | 'GALLERY_FULL_ART'
+  | 'SPLIT_BEFORE_AFTER'
+  | 'SWISS_POSTER_VISUAL'
+  | 'DYNAMIC_POLL_CARD';
+
+export type ColorMood =
+  | 'CRIMSON_EDITORIAL'
+  | 'SWISS_GOLD'
+  | 'RISO_CREAM'
+  | 'CYBER_VIOLET'
+  | 'ACID_DARK'
+  | 'VELOCE_NAVY';
+
 export type PostFormat = 'SINGLE_1080x1350' | 'CAROUSEL_1080x1350' | 'REEL_VIDEO_9x16';
 export type PostStatus = 'PENDING_REVIEW' | 'APPROVED' | 'PUBLISHED' | 'FAILED';
+
+export interface PostSlide {
+  badge: string;
+  headlineVN: string;
+  headlineEN: string;
+  bodyVN: string;
+  bodyEN: string;
+  theme?: 'DARK_VELOCE' | 'LIGHT_AGENCY';
+  layout?: SlideLayout;
+  colorMood?: ColorMood;
+  customImageUrl?: string;
+  secondaryImageUrl?: string;
+  artPrompt?: string;
+  creditTag?: string;
+  metricLabel?: string;
+  metricValue?: string;
+}
 
 export interface ReelScene {
   timecode: string;
@@ -25,18 +65,6 @@ export interface ReelScript {
   scenes: ReelScene[];
 }
 
-export interface PostSlide {
-  badge: string;
-  headlineVN: string;
-  headlineEN: string;
-  bodyVN: string;
-  bodyEN: string;
-  theme: 'DARK_VELOCE' | 'LIGHT_AGENCY';
-  metricLabel?: string;
-  metricValue?: string;
-  customImageUrl?: string;
-}
-
 export interface FacebookPost {
   id: string;
   weekLabel: string;
@@ -44,6 +72,8 @@ export interface FacebookPost {
   scheduledAt: string;
   pillar: PostPillar;
   format: PostFormat;
+  colorMood?: ColorMood;
+  referenceSource?: string;
   sourceMode?: 'ANTIGRAVITY' | 'GEMINI';
   title: string;
   captionVN: string;
@@ -58,6 +88,35 @@ export interface FacebookPost {
   errorMessage?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface StudioAsset {
+  id: string;
+  title: string;
+  category:
+    | 'ESPORTS_KEY_VISUAL'
+    | 'BRAND_IDENTITY'
+    | 'MASCOT_ART'
+    | 'MOCKUP_SHOWCASE'
+    | 'COMMERCIAL_SOCIAL'
+    | 'AI_GENERATED';
+  url: string;
+  sourcePath?: string;
+  dominantMood?: ColorMood;
+  createdAt: string;
+}
+
+export interface TopicItem {
+  id: string;
+  pillar: PillarCode;
+  titleVN: string;
+  titleEN: string;
+  hookIdea: string;
+  recommendedFormat: PostFormat;
+  recommendedLayout: SlideLayout;
+  recommendedMood: ColorMood;
+  referenceSource?: string;
+  status: 'READY' | 'SCHEDULED' | 'PUBLISHED';
 }
 
 export type BehanceRecommendation = 'FEATURE_TOP6' | 'KEEP_REDESIGN' | 'MERGE_ARCHIVE' | 'HIDE_DRAFT';
@@ -119,5 +178,7 @@ export interface StudioStateResponse {
   };
   posts: FacebookPost[];
   behanceProjects: BehanceProject[];
+  assets: StudioAsset[];
+  topics: TopicItem[];
   lastWeeklyGeneration?: string;
 }

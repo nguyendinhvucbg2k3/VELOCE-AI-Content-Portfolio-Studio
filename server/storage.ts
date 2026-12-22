@@ -3,8 +3,16 @@ import path from 'path';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { DATA_DIR, ENV, GENERATED_DIR, UPLOADS_DIR } from './config.js';
 import { BehanceProject, INITIAL_BEHANCE_32 } from './seed/behance32.js';
+import {
+  ColorMood,
+  INITIAL_TOPIC_BANK,
+  PillarCode,
+  SlideLayout,
+  TopicItem,
+} from './seed/topicBank.js';
 
 export type PostPillar =
+  | PillarCode
   | 'WORLD_DESIGN_NEWS'
   | 'BRAND_POSITIONING'
   | 'EXTERNAL_CRITIQUE'
@@ -22,14 +30,19 @@ export interface PostSlide {
   headlineEN: string;
   bodyVN: string;
   bodyEN: string;
-  theme: 'DARK_VELOCE' | 'LIGHT_AGENCY';
+  theme?: 'DARK_VELOCE' | 'LIGHT_AGENCY';
+  layout?: SlideLayout;
+  colorMood?: ColorMood;
+  customImageUrl?: string;
+  secondaryImageUrl?: string;
+  artPrompt?: string;
+  creditTag?: string;
   metricLabel?: string;
   metricValue?: string;
-  customImageUrl?: string;
 }
 
 export interface ReelScene {
-  timecode: string; // e.g. "0:00 - 0:04"
+  timecode: string;
   visualDirection: string;
   onScreenTextVN: string;
   onScreenTextEN: string;
@@ -50,7 +63,9 @@ export interface FacebookPost {
   scheduledAt: string;
   pillar: PostPillar;
   format: PostFormat;
+  colorMood?: ColorMood;
   sourceMode?: 'ANTIGRAVITY' | 'GEMINI';
+  referenceSource?: string;
   title: string;
   captionVN: string;
   captionEN: string;
@@ -64,6 +79,16 @@ export interface FacebookPost {
   errorMessage?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface StudioAsset {
+  id: string;
+  title: string;
+  category: 'ESPORTS_KEY_VISUAL' | 'BRAND_IDENTITY' | 'MASCOT_ART' | 'MOCKUP_SHOWCASE' | 'COMMERCIAL_SOCIAL' | 'AI_GENERATED';
+  url: string;
+  sourcePath?: string;
+  dominantMood?: ColorMood;
+  createdAt: string;
 }
 
 export interface StudioSettings {
@@ -82,6 +107,8 @@ export interface StudioState {
   settings: StudioSettings;
   posts: FacebookPost[];
   behanceProjects: BehanceProject[];
+  assets: StudioAsset[];
+  topics: TopicItem[];
   lastWeeklyGeneration?: string;
 }
 
@@ -119,6 +146,8 @@ function defaultState(): StudioState {
     },
     posts: [],
     behanceProjects: INITIAL_BEHANCE_32,
+    assets: [],
+    topics: INITIAL_TOPIC_BANK,
   };
 }
 
@@ -173,6 +202,11 @@ function mergeEnvDefaults(state: StudioState): StudioState {
       state.behanceProjects && state.behanceProjects.length > 0
         ? state.behanceProjects
         : INITIAL_BEHANCE_32,
+    assets: Array.isArray(state.assets) ? state.assets : [],
+    topics:
+      Array.isArray(state.topics) && state.topics.length > 0
+        ? state.topics
+        : INITIAL_TOPIC_BANK,
   };
 }
 
