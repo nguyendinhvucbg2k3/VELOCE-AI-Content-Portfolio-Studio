@@ -318,20 +318,40 @@ export const AntigravityStudioV5: React.FC<Props> = ({ state, onRefresh, theme }
             <div className="text-xs font-black text-pink-500">📦 KHO DỰ TRỮ</div>
             <span className="text-lg font-black">{upcomingPosts.length} tập</span>
           </div>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex gap-1.5">
             <button
               onClick={() => handleSendCommand('Tạo kho 30 ngày mới')}
               disabled={busy !== null}
-              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#1E96FC] px-2.5 py-1.5 text-xs font-black text-white hover:bg-sky-500"
+              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#1E96FC] px-2 py-1.5 text-[11px] font-black text-white hover:bg-sky-500"
             >
               <Package className="h-3.5 w-3.5" /> +30 tập
             </button>
             <button
               onClick={() => handleSendCommand('Chạy Kaizen nhân bản x3')}
               disabled={busy !== null}
-              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-amber-300 px-2.5 py-1.5 text-xs font-black text-slate-900 hover:bg-amber-200"
+              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-amber-300 px-2 py-1.5 text-[11px] font-black text-slate-900 hover:bg-amber-200"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Kaizen x3
+              <RefreshCw className="h-3.5 w-3.5" /> Kaizen
+            </button>
+            <button
+              onClick={async () => {
+                if (!window.confirm('Reset toàn bộ bài cũ về Ngày 01/90 và tạo mới 30 tập Full-Auto? (Vẫn giữ nguyên kết nối FB, LinkedIn & Gemini)')) return;
+                setBusy('reset');
+                try {
+                  const res = await api.resetStudio();
+                  setLiveReply(res.message);
+                  await onRefresh();
+                } catch (e: any) {
+                  setLiveReply(`Lỗi reset: ${e.message}`);
+                } finally {
+                  setBusy(null);
+                }
+              }}
+              disabled={busy !== null}
+              className="rounded-xl bg-rose-500/15 px-2 py-1.5 text-[11px] font-black text-rose-600 hover:bg-rose-500/25"
+              title="Reset toàn bộ bài cũ về Ngày 01/90 (giữ nguyên API keys)"
+            >
+              Reset
             </button>
           </div>
         </div>

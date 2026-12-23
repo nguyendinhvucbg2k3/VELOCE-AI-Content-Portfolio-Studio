@@ -49,7 +49,7 @@ import {
   publishPostToLinkedIn,
   testLinkedInConnection,
 } from '../services/linkedin.js';
-import { handleOneSentenceBossCommand } from '../services/bossBrain.js';
+import { handleOneSentenceBossCommand, resetStudioToDayOne } from '../services/bossBrain.js';
 
 export const apiRouter = express.Router();
 
@@ -1261,5 +1261,20 @@ apiRouter.get('/v5/boss-commands', async (req, res) => {
     pendingCommands: (state.bossCommands || []).filter((c) => !c.deepProcessed),
     recentCommands: (state.bossCommands || []).slice(0, 10),
   });
+});
+
+apiRouter.post('/v5/reset', async (_req, res) => {
+  try {
+    const state = await loadState();
+    const { generatedCount } = resetStudioToDayOne(state);
+    await saveState(state);
+    res.json({
+      ok: true,
+      generatedCount,
+      message: `Đã reset toàn bộ Studio về Ngày 01/90 (giữ nguyên kết nối FB/LinkedIn/Gemini) và khởi tạo mới ${generatedCount} tập Full-Auto!`,
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Reset studio failed' });
+  }
 });
 

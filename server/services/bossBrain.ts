@@ -4,6 +4,52 @@ import { generate30DayConsistentBuffer, getConsistencyConfig, runWeeklyKaizenCyc
 import { IMAGE_PRO_MAX_STYLES } from './imageProMax.js';
 
 /**
+ * Cleanly resets Studio content, streak (Day 1/90), Kaizen, and Boss Memory to a fresh v5 Full-Auto start
+ * while PRESERVING all connected API keys & OAuth tokens (Facebook, LinkedIn, Gemini, Supabase).
+ */
+export function resetStudioToDayOne(state: StudioState): { generatedCount: number } {
+  state.posts = [];
+  state.lastKaizenReport = undefined;
+  state.lastWeeklyGeneration = new Date().toISOString();
+  state.settings.autoMode = 'MODE_2_FULL_AUTO';
+  state.settings.autoPilotEnabled = true;
+  state.settings.postsPerWeek = 7;
+  state.settings.consistency = {
+    locked: true,
+    streakDay: 1,
+    streakTarget: 90,
+    postsPerDay: 1,
+    primaryImageStyle: 'isometric',
+    secondaryImageStyle: 'paper-layers',
+    defaultVoiceOver: false,
+    goalStrategy: 'VIEW_AND_BOOKING_ALTERNATING',
+  };
+  state.bossMemory = [
+    'Tự động 100% không cần duyệt (Lịch A: T2/T4/T6/CN Video 3D Cute • T3/T5/T7 Carousel PNG+PDF).',
+    'Facebook đăng 19:30 VN (Việt–Anh) • LinkedIn cá nhân đăng 08:30 sáng hôm sau (Anh–Việt).',
+  ];
+
+  const fresh30 = generate30DayConsistentBuffer(state, 30);
+  fresh30.forEach((p) => {
+    p.status = 'APPROVED';
+    p.linkedinStatus = 'APPROVED';
+  });
+  state.posts = fresh30;
+  state.bossCommands = [
+    {
+      id: `cmd-reset-${Date.now().toString(36)}`,
+      message: 'Reset Studio & chạy lại mới từ Ngày 01/90',
+      replyVN: `Đã dọn sạch dữ liệu cũ (vẫn giữ nguyên kết nối FB, LinkedIn & Gemini) và khởi tạo mới 100% từ Ngày 01/90 với ${fresh30.length} tập sẵn sàng tự động đăng! 🚀`,
+      actionsTaken: ['Xoá toàn bộ bài & báo cáo cũ', 'Reset chuỗi về Ngày 01/90', `Tạo mới kho ${fresh30.length} tập Lịch A Full-Auto`],
+      handledBy: 'INSTANT_HYBRID',
+      deepProcessed: true,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+  return { generatedCount: fresh30.length };
+}
+
+/**
  * Antigravity Hybrid Boss Brain (Instant 2s Response + Persistent Boss Memory for Deep Daily Trigger)
  * Parses any 1-sentence Vietnamese/English instruction from the user, applies immediate studio updates,
  * records it into permanent bossMemory, and queues it for Antigravity's daily deep pass.
@@ -19,6 +65,12 @@ export async function handleOneSentenceBossCommand(
 
   if (!state.bossMemory) state.bossMemory = [];
   if (!state.bossCommands) state.bossCommands = [];
+
+  // 0. Full Studio Clean Reset
+  if (lower.includes('reset') || lower.includes('chạy lại từ đầu') || lower.includes('làm mới toàn bộ')) {
+    resetStudioToDayOne(state);
+    return { command: state.bossCommands[0], stateChanged: true };
+  }
 
   // 1. Emergency Pause / Resume Full-Auto
   if (lower.includes('tạm dừng') || lower.includes('dừng đăng') || lower.includes('pause') || lower.includes('ngừng tự động')) {

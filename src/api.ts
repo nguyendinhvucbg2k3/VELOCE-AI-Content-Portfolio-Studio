@@ -186,4 +186,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ enabled }),
     }),
+  resetStudio: () =>
+    request<{ ok: boolean; generatedCount: number; message: string }>('/api/v5/reset', {
+      method: 'POST',
+    }),
 };
