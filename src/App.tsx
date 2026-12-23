@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Calendar,
+  Film,
   Grid3X3,
   Image as ImageIcon,
   Layers,
@@ -18,11 +19,12 @@ import { SetupGuide } from './components/SetupGuide';
 import { FanpageInsights } from './components/FanpageInsights';
 import { AssetLibrary } from './components/AssetLibrary';
 import { ContentMatrix } from './components/ContentMatrix';
+import { Cute3DStudioHub } from './components/Cute3DStudioHub';
 
-type TabKey = 'audit' | 'matrix' | 'assets' | 'facebook' | 'insights' | 'behance' | 'setup';
+type TabKey = 'cute3d' | 'audit' | 'matrix' | 'assets' | 'facebook' | 'insights' | 'behance' | 'setup';
 
 export default function App() {
-  const [tab, setTab] = useState<TabKey>('facebook');
+  const [tab, setTab] = useState<TabKey>('cute3d');
   const [state, setState] = useState<StudioStateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +43,9 @@ export default function App() {
   }, [load]);
 
   const navItems: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'facebook', label: 'Studio Đa Sắc', icon: <Calendar className="h-4 w-4" /> },
-    { key: 'matrix', label: 'Quy hoạch 5 Trụ cột', icon: <Grid3X3 className="h-4 w-4" /> },
+    { key: 'cute3d', label: '3D Cute & 90 Ngày', icon: <Film className="h-4 w-4" /> },
+    { key: 'facebook', label: 'Studio Bài Đăng', icon: <Calendar className="h-4 w-4" /> },
+    { key: 'matrix', label: 'Quy hoạch', icon: <Grid3X3 className="h-4 w-4" /> },
     { key: 'assets', label: 'Kho Tác phẩm', icon: <ImageIcon className="h-4 w-4" /> },
     { key: 'insights', label: 'Insights & Comment', icon: <BarChart3 className="h-4 w-4" /> },
     { key: 'behance', label: 'Behance 32', icon: <Layers className="h-4 w-4" /> },
@@ -59,9 +62,9 @@ export default function App() {
               V
             </div>
             <div>
-              <div className="font-display text-lg font-bold tracking-wider text-white">VELOCE STUDIO v3</div>
+              <div className="font-display text-lg font-bold tracking-wider text-white">VELOCE STUDIO v4</div>
               <div className="font-mono-tech text-[10px] tracking-widest text-[#1E96FC]">
-                ART-FIRST MULTI-STYLE // 2D GRAPHIC DESIGN
+                3D CLAY CUTE • IMAGE PRO MAX • 90-DAY CONSISTENCY
               </div>
             </div>
           </div>
@@ -95,10 +98,11 @@ export default function App() {
         {!state ? (
           <div className="flex h-64 items-center justify-center gap-3 text-slate-400">
             <Loader2 className="h-6 w-6 animate-spin text-[#1E96FC]" />
-            Đang tải VELOCE AI Studio v3...
+            Đang tải VELOCE AI Studio v4...
           </div>
         ) : (
           <>
+            {tab === 'cute3d' && <Cute3DStudioHub state={state} onRefresh={load} />}
             {tab === 'facebook' && <FacebookStudio state={state} onRefresh={load} />}
             {tab === 'matrix' && (
               <ContentMatrix state={state} onRefresh={load} onGoFacebook={() => setTab('facebook')} />

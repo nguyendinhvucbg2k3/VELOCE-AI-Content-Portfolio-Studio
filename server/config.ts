@@ -24,6 +24,10 @@ export const ENV = {
   FB_APP_SECRET: process.env.FB_APP_SECRET || '',
   SUPABASE_URL: process.env.SUPABASE_URL || '',
   SUPABASE_SERVICE_KEY: process.env.SUPABASE_SERVICE_KEY || '',
+  LINKEDIN_CLIENT_ID: process.env.LINKEDIN_CLIENT_ID || '',
+  LINKEDIN_CLIENT_SECRET: process.env.LINKEDIN_CLIENT_SECRET || '',
+  LINKEDIN_ACCESS_TOKEN: process.env.LINKEDIN_ACCESS_TOKEN || '',
+  LINKEDIN_PERSON_URN: process.env.LINKEDIN_PERSON_URN || '',
   CRON_SECRET: process.env.CRON_SECRET || 'veloce-cron-2026-secret',
 };
 

@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Swiss-punk · "Pay as the work gets done" (the team-wide rollout step): the sentence steps down like rounds of
+     work and payment, thick and thin ink bars cut across, a primary block off the grid, vertical text names the step.
+     Accent background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  /* Bar, small text and logo stacked from the bottom, so the text sits lower when there is no logo. */
+  .foot { left: 68px; bottom: 60px; width: 500px; display: flex; flex-direction: column; align-items: flex-start; }
+  .foot .sp-small { margin-top: 38px; }
+  .foot .sp-logo-box { margin-top: 62px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="swiss-punk" style="--size-m:116px; --size-s:28px">
+  <div class="sp-giant" style="left:560px; top:120px; font-size:980px">5</div>
+  <div class="sp-bar" style="left:0; top:120px; width:1080px; height:22px"></div>
+  <div class="sp-bar" style="left:330px; top:158px; width:750px; height:5px"></div>
+  <div style="left:650px; top:730px; width:300px; height:280px; background:var(--primary)"></div>
+  <div class="sp-main sp-steps" data-step="96" style="left:68px; top:240px">
+    <span>Pay</span><span>as the</span><span>work</span><span>gets done.</span>
+  </div>
+  <div class="foot">
+    <div class="sp-bar" style="width:420px; height:12px"></div>
+    <p class="sp-small">Work in stages.<br>Pay for each when it's done.</p>
+    <span class="sp-logo-box"><img src="{{LOGO}}" alt="TensorLab"></span>
+  </div>
+  <p class="sp-vertical" style="left:1012px; top:1020px">Step 5 · Rollout</p>
+  <p class="sp-wide" style="left:68px; top:62px">TensorLab · how we work</p>
+</main>
+<script src="{{STYLES}}/swiss-punk/swiss-punk.js"></script>
+</body>
+</html>

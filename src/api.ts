@@ -135,4 +135,43 @@ export const api = {
     }),
   batchRenderTop6: () =>
     request<{ ok: boolean; count: number }>('/api/behance/batch-render-top6', { method: 'POST' }),
+
+  // VELOCE Studio v4: 3D Cute Workflow, 30-day Buffer, Kaizen & image-pro-max
+  saveConsistency: (payload: Record<string, unknown>) =>
+    request<{ ok: boolean }>('/api/v4/consistency', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  generate30DayBuffer: (days = 30) =>
+    request<{ ok: boolean; count: number; message: string }>('/api/v4/buffer/generate-30-days', {
+      method: 'POST',
+      body: JSON.stringify({ days }),
+    }),
+  runWeeklyKaizen: () =>
+    request<{ ok: boolean; clonedCount: number; report: any }>('/api/v4/kaizen/run', {
+      method: 'POST',
+    }),
+  togglePostVoiceOver: (id: string, hasVoiceOver: boolean) =>
+    request<{ ok: boolean; post: FacebookPost }>(`/api/v4/posts/${id}/toggle-voiceover`, {
+      method: 'POST',
+      body: JSON.stringify({ hasVoiceOver }),
+    }),
+  renderPostImageProMax: (id: string, style: string, format = 'portrait') =>
+    request<{ ok: boolean; post: FacebookPost; linkedinPdfUrl?: string; checkReports?: string[] }>(
+      `/api/v4/posts/${id}/render-image-pro-max`,
+      { method: 'POST', body: JSON.stringify({ style, format }) }
+    ),
+
+  // LinkedIn Personal Profile Official API
+  startLinkedInOAuth: () =>
+    request<{ ok: boolean; authUrl: string; redirectUri: string }>('/api/linkedin/oauth/start'),
+  testLinkedIn: () =>
+    request<{ ok: boolean; personUrn?: string; name?: string; error?: string }>('/api/linkedin/test', {
+      method: 'POST',
+    }),
+  publishPostLinkedIn: (id: string) =>
+    request<{ ok: boolean; post: FacebookPost; postUrn?: string; error?: string }>(
+      `/api/linkedin/posts/${id}/publish`,
+      { method: 'POST' }
+    ),
 };

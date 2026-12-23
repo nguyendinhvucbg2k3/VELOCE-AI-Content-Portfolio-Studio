@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Editorial · quote page: a big quotation mark in the primary color, the quote set in a serif, one word with a highlighter stroke.
+     The line comes from the brand story. Format square 1080×1080. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<script src="{{STYLES}}/editorial/editorial.js"></script>
+<style>
+  [data-style="editorial"] { --ed-paper: var(--light); display: flex; flex-direction: column; }
+  .head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; }
+  .head img { height: 40px; }
+  .quote-mark { font-size: 720px; line-height: 1; height: 300px; color: var(--primary); margin: 10px 0 0 -24px; font-weight: 300; }
+  .quote { margin-top: 0; }
+  .source { margin-top: auto; display: flex; gap: 24px; align-items: baseline; padding-top: 22px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="editorial" style="--size-m:106px; --size-s:28px">
+  <div class="head"><span class="ed-label">Perspective</span><img src="{{LOGO}}" alt="TensorLab"></div>
+  <hr class="ed-rule">
+  <div class="ed-serif quote-mark">“</div>
+  <h1 class="ed-title quote">The software works.<br>The gaps <em class="ed-highlight">between</em> don’t.</h1>
+  <div class="source"><span class="ed-small">The TensorLab story</span></div>
+  <hr class="ed-rule thin">
+</main>
+</body>
+</html>

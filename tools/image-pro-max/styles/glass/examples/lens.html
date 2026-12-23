@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Glass · a pill of glass over one line: the middle of the glass is flat, so the words read as they are; its round
+     ends bend the letters that run under them. The small line sits above the glass, sharp.
+     Format square 1080×1080. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<script src="{{STYLES}}/glass/glass.js"></script>
+<style>
+  .gl-under { display: grid; place-items: center;
+    background: var(--gl-bg) repeating-linear-gradient(90deg, transparent 0 89px, color-mix(in oklab, var(--ink) 8%, transparent) 89px 90px); }
+  .line { font-size: 190px; font-weight: 600; letter-spacing: -0.04em; color: var(--ink); white-space: nowrap; }
+  .line b { color: var(--primary); font-weight: 600; }
+  .gl-lens { left: 170px; top: 370px; width: 740px; height: 340px; border-radius: 170px; }
+  .gl-top { display: flex; flex-direction: column; }
+  .gl-top img { height: 44px; align-self: flex-start; }
+  .gl-top .gl-small { margin-top: auto; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="glass" style="--size-m:64px; --size-s:30px">
+  <div class="gl-under"><div class="line">Look <b>closer.</b></div></div>
+  <div class="gl-lens"></div>
+  <div class="gl-top"><img src="{{LOGO}}" alt="TensorLab"><div class="gl-small">The time goes between the tools.</div></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Op-art · "The break is in between": seamless primary-and-white horizontal stripes on both sides; in the middle band
+     the stripes shift half a period and swell and thin unevenly, so it vibrates. Line taken from the sample brand's content. Square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="op-art"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .op-canvas { left: 0; top: 250px; width: 1080px; height: 640px; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="op-art" style="--size-m:80px; --size-s:30px">
+  <h1 class="op-title">The break is<br>in between.</h1>
+  <svg class="op-canvas" id="art" viewBox="0 0 1080 640"></svg>
+  <div class="bottom"><p class="op-small">Each app works fine.</p><img class="op-logo" src="{{LOGO}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/op-art/op-art.js"></script>
+<script>
+  // Middle band (x from 440 to 640): stripes shift half a period along a sine and keep swelling and thinning; calm on both sides.
+  const P = 32, mid = (x) => Math.max(0, 1 - Math.abs(x - 540) / 110);
+  OpArt.stripes(document.getElementById('art'), { dir: 'horizontal', period: P, step: 3,
+    shift: (x, y) => mid(x) * P * 0.5 * Math.sin(y / 23 + x / 18),
+    fill: (x, y) => 0.5 + mid(x) * 0.32 * Math.sin(x / 9 + y / 40) });
+</script>
+</body>
+</html>

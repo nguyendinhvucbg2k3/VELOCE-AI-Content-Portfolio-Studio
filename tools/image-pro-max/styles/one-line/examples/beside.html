@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- One line · "Right beside your team" (the diagnosis step): one continuous line draws two chairs side by side in front
+     of a desk with a laptop, over an accent circle and a primary block set off the line. Light background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="one-line"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="one-line" style="--size-m:80px; --size-s:30px">
+  <svg class="ol-art" id="art" viewBox="0 0 1080 1080">
+    <circle cx="300" cy="640" r="150" fill="var(--accent)"/>
+    <rect x="712" y="420" width="210" height="150" fill="var(--primary)"/>
+  </svg>
+  <h1 class="ol-title">Right beside<br>your team.</h1>
+  <div class="bottom"><p class="ol-small" style="max-width:640px">We time each step and count the mistakes.</p><span class="ol-logo-box"><img src="{{LOGO}}" alt="TensorLab"></span></div>
+</main>
+<script src="{{STYLES}}/one-line/one-line.js"></script>
+<script>
+  const art = document.getElementById('art');
+  // chair in side view, facing the desk: back leg rises into the backrest, down to the seat, front leg
+  const chair = x => [[x, 868, 'c'], [x - 14, 520, 'c'], [x + 34, 516, 'c'], [x + 44, 690, 'c'], [x + 160, 690, 'c'], [x + 160, 712, 'c'], [x + 44, 712, 'c'], [x + 40, 868, 'c'], [x + 40, 712, 'c'], [x + 150, 712, 'c'], [x + 150, 868, 'c']];
+  OneLine.draw(art, [
+    [30, 866], [100, 866], ...chair(110), [290, 868], ...chair(310), [520, 866],
+    // desk and laptop
+    [560, 868, 'c'], [560, 640, 'c'], [640, 640, 'c'], [672, 480, 'c'], [870, 480, 'c'], [846, 628, 'c'], [660, 628, 'c'], [632, 640, 'c'],
+    [1000, 640, 'c'], [1000, 868, 'c'], [1050, 866]
+  ], { stroke: 8, tension: 0.35, wobble: 1.5, seed: 4 });
+</script>
+</body>
+</html>

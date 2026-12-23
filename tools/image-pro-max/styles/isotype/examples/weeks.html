@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Isotype · how long working together takes, counted in week calendars: diagnosis 1–2 weeks, pilot 4–8 weeks;
+     faded calendars are the part that may run longer. Numbers from the sample brand's content.
+     Primary background, white figures, white logo. Landscape format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="isotype"] { padding: 52px 56px; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .top img { height: 40px; }
+  .row { margin-top: 18px; }
+  .row .is-label { font-size: 26px; margin-bottom: 8px; }
+  .row .is-label span { font-weight: 400; opacity: .8; }
+  .is-row { --fig: 124px; --gap: 12px; }
+  .bottom { margin-top: auto; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="isotype" style="--size-m:92px; --size-s:26px">
+  <div class="top"><div><div class="is-number">5–10 weeks</div><p class="is-small" style="margin-top:8px">from diagnosis to measured before-and-after results · 1 calendar = 1 week</p></div><img src="{{LOGO_WHITE}}" alt="TensorLab"></div>
+  <div class="bottom">
+    <div class="row"><div class="is-label">Diagnosis <span>1–2 weeks</span></div><div class="is-row" data-figure="calendar" data-count="1" data-extra="1"></div></div>
+    <div class="row"><div class="is-label">Pilot <span>4–8 weeks</span></div><div class="is-row" data-figure="calendar" data-count="4" data-extra="4"></div></div>
+  </div>
+</main>
+<script src="{{STYLES}}/isotype/isotype.js"></script>
+</body>
+</html>

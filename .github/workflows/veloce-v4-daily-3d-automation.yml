@@ -1,0 +1,110 @@
+name: VELOCE v4 Daily FB + LinkedIn (3D Video + image-pro-max PDF) Automation
+
+on:
+  schedule:
+    # 18:00 giờ VN (11:00 UTC) hằng ngày: Render sẵn Video 3D Cute + Carousel image-pro-max & LinkedIn PDF lên Supabase
+    - cron: '0 11 * * *'
+    # 19:30 giờ VN (12:30 UTC) hằng ngày: Tự động đăng bài đến hạn lên Facebook Fanpage
+    - cron: '30 12 * * *'
+    # 08:30 sáng giờ VN (01:30 UTC) hằng ngày: Tự động đăng bài (Native Video / PDF Swipe Carousel) lên LinkedIn cá nhân
+    - cron: '30 1 * * *'
+    # Chủ Nhật 09:00 giờ VN (02:00 UTC): Bé Kaizen đọc Insights & Comment thật, nhân bản x3 bài top tuần
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Chọn tác vụ chạy ngay'
+        required: true
+        default: 'render-all-media'
+        type: choice
+        options:
+          - render-all-media
+          - publish-facebook-due
+          - publish-linkedin-due
+          - run-kaizen
+
+jobs:
+  veloce-v4-hybrid-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout VELOCE Studio v4
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python 3.12 (for image-pro-max, PDF merge & Vietnamese TTS)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Determine action
+        id: pick
+        run: |
+          ACTION="${{ github.event.inputs.action }}"
+          if [ -z "$ACTION" ]; then
+            HOUR=$(date -u +%H)
+            DOW=$(date -u +%u)
+            if [ "$DOW" = "7" ] && [ "$HOUR" = "02" ]; then
+              ACTION="run-kaizen"
+            elif [ "$HOUR" = "11" ]; then
+              ACTION="render-all-media"
+            elif [ "$HOUR" = "01" ]; then
+              ACTION="publish-linkedin-due"
+            else
+              ACTION="publish-facebook-due"
+            fi
+          fi
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+          echo "Selected VELOCE v4 action: $ACTION"
+
+      - name: Render Pending 3D Cute Video + image-pro-max Carousel & LinkedIn PDF
+        if: steps.pick.outputs.action == 'render-all-media'
+        env:
+          VELOCE_STUDIO_URL: ${{ secrets.VELOCE_STUDIO_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q pillow edge-tts
+          npm ci --no-audit --no-fund
+          npm run build
+          npm --prefix video-studio install --no-audit --no-fund
+          node scripts/render-cute-video.mjs
+          node scripts/render-carousel-worker.mjs
+
+      - name: Publish Due Daily Post to Facebook Fanpage (19:30 VN)
+        if: steps.pick.outputs.action == 'publish-facebook-due'
+        env:
+          APP_URL: ${{ secrets.VELOCE_STUDIO_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --retry 4 --retry-delay 15 \
+            -X POST "$APP_URL/api/cron/publish-due" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -H "Content-Type: application/json"
+
+      - name: Publish Due Daily Post to LinkedIn Personal Profile (08:30 VN)
+        if: steps.pick.outputs.action == 'publish-linkedin-due'
+        env:
+          APP_URL: ${{ secrets.VELOCE_STUDIO_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --retry 4 --retry-delay 15 \
+            -X POST "$APP_URL/api/cron/publish-linkedin-due" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -H "Content-Type: application/json"
+
+      - name: Run Weekly Agent Kaizen (Analyze Comments & Clone Top x3)
+        if: steps.pick.outputs.action == 'run-kaizen'
+        env:
+          APP_URL: ${{ secrets.VELOCE_STUDIO_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --retry 4 --retry-delay 15 \
+            -X POST "$APP_URL/api/v4/kaizen/run" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -H "Content-Type: application/json"

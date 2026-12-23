@@ -1,0 +1,33 @@
+/* Base for every style. Each style loads this file first, then its own JS.
+   Brand colors and font are NOT written here: scripts/render.py reads brand.json and inserts
+   --primary, --accent, --dark, --ink, --light, --on-primary, --on-accent, --font-main, plus --width, --height
+   and --margin (6% of the short side) before rendering.
+   Large text uses a medium weight; the smallest text size is common.MIN_TEXT. */
+
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,1..1000,0..100&display=block');
+
+:root {
+  --paper: #FFFFFF;
+  --ink-70: color-mix(in srgb, var(--ink) 70%, transparent);   /* secondary text: same ink, lighter */
+  --bg: var(--paper);
+  --font-main: 'Google Sans Flex';
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: var(--width); height: var(--height); overflow: hidden; }
+body {
+  font-family: var(--font-main), sans-serif; font-weight: 400; color: var(--ink);
+  background: var(--bg); -webkit-font-smoothing: antialiased; font-optical-sizing: auto;
+}
+
+/* The frame: the whole image. */
+.frame { position: relative; width: var(--width); height: var(--height); padding: var(--margin); overflow: hidden; background: var(--bg); }
+
+/* Free-placed or edge-bleeding parts: the checker does not flag them for overflow or for leaving the grid. */
+.bleed { position: absolute; }
+
+/* Huge text that fills the width exactly: one .line per line inside a .fit block; frame/frame.js sizes them. */
+.fit .line { display: block; white-space: nowrap; }
+
+/* Solar icons inserted with {{ICON:name}}: 1em, colored by color. Small only, next to a label or a list item. */
+.icon { display: inline-block; vertical-align: -0.12em; }

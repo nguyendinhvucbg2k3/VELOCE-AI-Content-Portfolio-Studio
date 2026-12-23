@@ -6,3 +6,6 @@ data/studio.json
 public/generated/
 public/uploads/
 *.log
+video-studio/node_modules/
+video-studio/out/
+video-studio/public/voiceover-current.mp3

@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Collage · "Keep the tools you already use" (what TensorLab does not do, and the brand story): three scraps cut from
+     old tools (a spreadsheet, an order form, a chat bubble) glued close together, accent tape right over the seams. No piece
+     is replaced, only the seams are taped. Primary background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  .row { position: absolute; height: 14px; background: var(--ink); }
+</style>
+</head>
+<body>
+<main class="frame" data-style="collage" data-seed="7" style="--size-m:74px; --size-s:30px">
+  <div class="cl-piece" data-tear="r b" style="left:54px; top:64px; width:700px; height:210px; --tilt:-2deg; padding:32px 40px">
+    <h1 class="cl-title">Keep the tools<br>you already use.</h1>
+  </div>
+
+  <!-- ruled-paper scrap tucked behind -->
+  <div class="cl-piece" data-tear="t r" data-lines="30" style="left:360px; top:300px; width:300px; height:250px; --tilt:9deg; background:var(--light)"></div>
+
+  <!-- spreadsheet: light paper with a grid -->
+  <div class="cl-piece" data-tear="t l" style="left:110px; top:390px; width:400px; height:300px; --tilt:-5deg; background:var(--light)">
+    <svg width="400" height="300" style="position:absolute;left:0;top:0">
+      <g fill="var(--primary)"><rect x="0" y="60" width="400" height="3"/><rect x="0" y="120" width="400" height="3"/><rect x="0" y="180" width="400" height="3"/><rect x="0" y="240" width="400" height="3"/>
+      <rect x="130" y="0" width="3" height="300"/><rect x="260" y="0" width="3" height="300"/></g>
+      <rect x="0" y="0" width="400" height="60" fill="var(--ink)"/>
+      <g fill="var(--ink)"><rect x="24" y="84" width="80" height="14"/><rect x="154" y="84" width="60" height="14"/><rect x="284" y="84" width="90" height="14"/>
+      <rect x="24" y="144" width="70" height="14"/><rect x="154" y="144" width="84" height="14"/><rect x="284" y="144" width="56" height="14"/>
+      <rect x="24" y="204" width="90" height="14"/><rect x="154" y="204" width="50" height="14"/><rect x="284" y="204" width="76" height="14"/></g>
+    </svg>
+  </div>
+
+  <!-- order form: white paper, torn bottom edge -->
+  <div class="cl-piece" data-tear="b" data-tear-depth="14" style="left:560px; top:360px; width:320px; height:440px; --tilt:5deg">
+    <div class="row" style="left:36px; top:44px; width:150px; background:var(--primary); height:22px"></div>
+    <div class="row" style="left:36px; top:110px; width:240px"></div>
+    <div class="row" style="left:36px; top:150px; width:200px"></div>
+    <div class="row" style="left:36px; top:190px; width:220px"></div>
+    <div class="row" style="left:36px; top:230px; width:170px"></div>
+    <div class="row" style="left:36px; top:300px; width:248px; height:4px"></div>
+    <div class="row" style="left:150px; top:330px; width:134px; height:26px"></div>
+  </div>
+
+  <!-- chat bubble as a sticker: thick white outline -->
+  <svg style="position:absolute; left:230px; top:630px; transform:rotate(-7deg)" width="430" height="290" viewBox="0 0 430 290">
+    <path d="M40 20 H390 Q410 20 410 40 V180 Q410 200 390 200 H150 L90 262 L100 200 H40 Q20 200 20 180 V40 Q20 20 40 20 Z" fill="var(--dark)" stroke="#fff" stroke-width="20" stroke-linejoin="round" paint-order="stroke"/>
+    <rect x="70" y="70" width="260" height="16" fill="#fff"/><rect x="70" y="116" width="180" height="16" fill="#fff"/>
+  </svg>
+
+  <div class="cl-staple" style="left:690px; top:372px; --tilt:5deg"></div>
+  <div class="cl-staple" style="left:780px; top:380px; --tilt:5deg"></div>
+
+  <!-- accent tape right over the seams between pieces -->
+  <div class="cl-tape" style="left:452px; top:470px; width:170px; --tilt:68deg; background:var(--accent)"></div>
+  <div class="cl-tape" style="left:190px; top:650px; width:180px; --tilt:-32deg; background:var(--accent)"></div>
+  <div class="cl-tape" style="left:560px; top:720px; width:170px; --tilt:24deg; background:var(--accent)"></div>
+
+  <!-- the strip runs under the logo label, so the bottom row stays whole when there is no logo -->
+  <div class="cl-piece" data-tear="t r" style="left:54px; top:900px; width:880px; height:120px; --tilt:1.5deg; background:var(--light); padding:20px 30px">
+    <p class="cl-small">We fix the seams between your tools,<br>not the way your team works.</p>
+  </div>
+  <div class="cl-logo" style="left:770px; top:930px; --tilt:-3deg"><img src="{{LOGO}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/collage/collage.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Newsprint · front page: primary nameplate band, condensed bold headline, coarse halftone picture, two text columns,
+     page index at the foot, logo in a white box. Words come from the brand story; the paper's name and issue are a sample.
+     Format portrait 1080×1350. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="newsprint"] { display: flex; flex-direction: column; }
+  .np-band { padding: 18px 24px 14px; }
+  .np-name { font-size: 142px; font-stretch: 44%; width: 100%; text-align: center; white-space: nowrap; }
+  .np-headline { margin: 26px 0 20px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 8px; font-style: italic; }
+  .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 22px; }
+  .np-columns { column-count: 2; font-size: 32px; }
+  .contents { margin-top: auto; display: flex; border-top: 5px solid var(--ink); padding-top: 14px; gap: 22px; align-items: flex-start; }
+  .contents > div { flex: 1; }
+  .contents > .np-box { flex: 0 0 220px; align-self: stretch; }
+  .contents div b { display: block; font-stretch: 70%; font-weight: 720; font-size: 30px; line-height: 1.05; }
+  .np-box { display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .np-box img { width: 100%; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="newsprint" data-fold-y=".47" style="--size-m:94px; --size-s:28px">
+  <div class="np-band"><div class="np-name">TENSORLAB NEWS</div></div>
+  <div class="np-dateline np-small"><span>No. 01 · Monday, Dec 21, 2026</span><span>Sample issue</span></div>
+  <h1 class="np-headline">The apps work fine,<br>the handoffs don’t</h1>
+  <figure>
+    <svg class="np-halftone" viewBox="0 0 950 290" data-pitch="14">
+      <g class="source">
+        <rect x="0" y="0" width="950" height="290" data-tone=".16"/>
+        <rect x="30" y="40" width="340" height="220" data-tone=".72" data-ink="primary"/>
+        <rect x="580" y="40" width="340" height="220" data-tone=".72" data-ink="primary"/>
+        <rect x="60" y="80" width="280" height="34" data-tone=".08"/>
+        <rect x="610" y="80" width="280" height="34" data-tone=".08"/>
+        <path d="M370 135 L415 135 L440 105 L470 165 L500 100 L530 160 L548 135 L580 135 L580 175 L370 175 Z" data-tone=".95"/>
+      </g>
+    </svg>
+    <figcaption class="np-small">Illustration: two apps run fine; the link between them is someone retyping.</figcaption>
+  </figure>
+  <div class="np-columns" style="margin-top:20px">
+    <p>Every time data is retyped from one app into another, it costs time and invites a mistake.</p>
+    <p>TensorLab fixes exactly those handoffs, and measures the result in money and hours.</p>
+  </div>
+  <div class="contents">
+    <div><span class="np-label np-primary">Page 2</span><b>Four promises</b></div>
+    <div><span class="np-label np-primary">Page 3</span><b>Start small, win early</b></div>
+    <div><span class="np-label np-primary">Page 4</span><b>AI proposes, people approve</b></div>
+    <div class="np-box"><img src="{{LOGO}}" alt="TensorLab"></div>
+  </div>
+</main>
+<script src="{{STYLES}}/newsprint/newsprint.js"></script>
+</body>
+</html>
