@@ -190,4 +190,12 @@ export const api = {
     request<{ ok: boolean; generatedCount: number; message: string }>('/api/v5/reset', {
       method: 'POST',
     }),
+  resetBossMemory: () =>
+    request<{ ok: boolean; bossMemory: string[]; message: string }>('/api/v5/memory/reset', {
+      method: 'POST',
+    }),
+  deleteBossMemoryItem: (index: number) =>
+    request<{ ok: boolean; bossMemory: string[] }>(`/api/v5/memory/${index}`, {
+      method: 'DELETE',
+    }),
 };
