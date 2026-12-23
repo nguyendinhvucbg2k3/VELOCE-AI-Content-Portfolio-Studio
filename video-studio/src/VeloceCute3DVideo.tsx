@@ -139,8 +139,8 @@ export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
               display: 'inline-block',
             }}
           />
-          <span style={{ fontSize: 26, fontWeight: 900, letterSpacing: 1.5 }}>
-            VELOCE 3D STUDIO
+          <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: 1.2 }}>
+            ANTIGRAVITY × VELOCE 3D
           </span>
         </div>
 
