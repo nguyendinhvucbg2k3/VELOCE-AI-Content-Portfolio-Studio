@@ -49,6 +49,7 @@ import {
   publishPostToLinkedIn,
   testLinkedInConnection,
 } from '../services/linkedin.js';
+import { handleOneSentenceBossCommand } from '../services/bossBrain.js';
 
 export const apiRouter = express.Router();
 
@@ -115,6 +116,7 @@ apiRouter.get('/state', async (_req, res) => {
     cloudStorage: isCloudStorageEnabled(),
     settings: {
       ...state.settings,
+      autoPilotEnabled: state.settings.autoPilotEnabled !== false,
       consistency: getConsistencyConfig(state),
       hasGeminiKey: Boolean(state.settings.geminiApiKey),
       geminiApiKeyMasked: maskSecret(state.settings.geminiApiKey),
@@ -134,6 +136,8 @@ apiRouter.get('/state', async (_req, res) => {
     topics: state.topics,
     lastWeeklyGeneration: state.lastWeeklyGeneration,
     lastKaizenReport: state.lastKaizenReport,
+    bossCommands: state.bossCommands || [],
+    bossMemory: state.bossMemory || [],
   });
 });
 
@@ -1167,6 +1171,9 @@ apiRouter.post('/cron/publish-linkedin-due', async (req, res) => {
     return res.status(401).json({ ok: false, error: 'Unauthorized cron secret' });
   }
   const state = await loadState();
+  if (state.settings.autoPilotEnabled === false) {
+    return res.json({ ok: true, paused: true, publishedCount: 0, message: 'Auto-Pilot đang tạm dừng khẩn cấp.' });
+  }
   const token = state.settings.linkedinAccessToken || ENV.LINKEDIN_ACCESS_TOKEN;
   const personUrn = state.settings.linkedinPersonUrn || ENV.LINKEDIN_PERSON_URN;
   if (!token || !personUrn) {
@@ -1174,10 +1181,11 @@ apiRouter.post('/cron/publish-linkedin-due', async (req, res) => {
   }
 
   const nowMs = Date.now();
+  const isFullAuto = state.settings.autoMode === 'MODE_2_FULL_AUTO';
   const due = state.posts.filter((p) => {
     const liStatus = p.linkedinStatus || p.status;
-    if (liStatus !== 'APPROVED') return false;
-    if (p.linkedinPostUrn) return false;
+    if (!isFullAuto && liStatus !== 'APPROVED') return false;
+    if (liStatus === 'PUBLISHED' || p.linkedinPostUrn) return false;
     const schedMs = new Date(p.linkedinScheduledAt || p.scheduledAt).getTime();
     return Number.isFinite(schedMs) && schedMs <= nowMs + 15 * 60 * 1000;
   });
@@ -1199,5 +1207,59 @@ apiRouter.post('/cron/publish-linkedin-due', async (req, res) => {
 
   await saveState(state);
   res.json({ ok: true, publishedCount: results.filter((r) => r.ok).length, results });
+});
+
+// ================= VELOCE × ANTIGRAVITY v5: FULL-AUTO 1-SENTENCE BOSS COMMANDS & KILL SWITCH =================
+
+apiRouter.post('/v5/command', async (req, res) => {
+  try {
+    const message = String(req.body?.message || '').trim();
+    if (!message) {
+      return res.status(400).json({ ok: false, error: 'Vui lòng nhập 1 câu chỉ đạo cho Sếp Antigravity.' });
+    }
+    const state = await loadState();
+    const { command } = await handleOneSentenceBossCommand(state, message);
+    await saveState(state);
+    res.json({ ok: true, command, bossMemory: state.bossMemory || [] });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Command processing failed' });
+  }
+});
+
+apiRouter.post('/v5/autopilot', async (req, res) => {
+  try {
+    const state = await loadState();
+    const enabled =
+      typeof req.body?.enabled === 'boolean'
+        ? req.body.enabled
+        : state.settings.autoPilotEnabled === false;
+    state.settings.autoPilotEnabled = enabled;
+    if (enabled) {
+      state.settings.autoMode = 'MODE_2_FULL_AUTO';
+      state.posts.forEach((p) => {
+        if (p.status === 'PENDING_REVIEW') p.status = 'APPROVED';
+        if (p.linkedinStatus === 'PENDING_REVIEW') p.linkedinStatus = 'APPROVED';
+      });
+    }
+    await saveState(state);
+    res.json({ ok: true, autoPilotEnabled: enabled });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to toggle Auto-Pilot' });
+  }
+});
+
+apiRouter.get('/v5/boss-commands', async (req, res) => {
+  const secret = req.headers['x-cron-secret'] || req.query.secret;
+  if (secret !== ENV.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized secret' });
+  }
+  const state = await loadState();
+  res.json({
+    ok: true,
+    autoPilotEnabled: state.settings.autoPilotEnabled !== false,
+    bossMemory: state.bossMemory || [],
+    pendingCommands: (state.bossCommands || []).filter((c) => !c.deepProcessed),
+    recentCommands: (state.bossCommands || []).slice(0, 10),
+  });
 });
 

@@ -212,6 +212,16 @@ export interface BehanceProject {
   renderedModules: string[];
 }
 
+export interface BossCommand {
+  id: string;
+  message: string;
+  replyVN: string;
+  actionsTaken: string[];
+  handledBy: 'INSTANT_HYBRID' | 'ANTIGRAVITY_DEEP';
+  deepProcessed?: boolean;
+  createdAt: string;
+}
+
 export interface StudioStateResponse {
   brand: {
     name: string;
@@ -239,6 +249,7 @@ export interface StudioStateResponse {
     linkedinTokenMasked?: string;
     publicBaseUrl?: string;
     autoMode: 'MODE_1_APPROVE' | 'MODE_2_FULL_AUTO';
+    autoPilotEnabled?: boolean;
     postsPerWeek: number;
     bilingual: boolean;
     consistency?: ConsistencyConfig;
@@ -253,4 +264,6 @@ export interface StudioStateResponse {
   topics: TopicItem[];
   lastWeeklyGeneration?: string;
   lastKaizenReport?: KaizenReport;
+  bossCommands?: BossCommand[];
+  bossMemory?: string[];
 }

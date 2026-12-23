@@ -15,10 +15,12 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { FacebookPost, StudioStateResponse } from '../types';
+import { LiveCute3DStage, StudioThemeMode } from './LiveCute3DStage';
 
 interface Props {
   state: StudioStateResponse;
   onRefresh: () => Promise<void>;
+  theme?: StudioThemeMode;
 }
 
 const FIVE_AGENTS = [
@@ -29,7 +31,7 @@ const FIVE_AGENTS = [
   { name: 'Kaizen', role: 'Đọc số liệu & nhân bản x3 bài top', color: 'bg-amber-400', emoji: '📈' },
 ];
 
-export const Cute3DStudioHub: React.FC<Props> = ({ state, onRefresh }) => {
+export const Cute3DStudioHub: React.FC<Props> = ({ state, onRefresh, theme = 'pastel-clay' }) => {
   const consistency = state.settings.consistency || {
     locked: true,
     streakDay: 1,
@@ -214,21 +216,30 @@ export const Cute3DStudioHub: React.FC<Props> = ({ state, onRefresh }) => {
 
   return (
     <div className="space-y-6">
-      {/* Top Cute 3D Hero & 90-Day Consistency Banner */}
+      {/* LIVE INTERACTIVE 3D CLAY/CHIBI STAGE (Visible right inside Web Studio!) */}
+      <LiveCute3DStage
+        theme={theme}
+        warehouseCount={upcomingCount}
+        streakDay={consistency.streakDay}
+        streakTarget={consistency.streakTarget}
+        activeStatusText={notice || undefined}
+        isWorking={busy !== null}
+      />
+
+      {/* Antigravity Control Center & 90-Day Consistency Banner */}
       <div className="rounded-3xl border border-sky-400/30 bg-gradient-to-br from-[#0B1D3A] via-[#0D254C] to-[#1B183C] p-6 shadow-xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-300">
               <Sparkles className="h-3.5 w-3.5" />
-              VELOCE STUDIO v4 • 3D CLAY CUTE + IMAGE PRO MAX
+              TÁC NHÂN CHÍNH: ANTIGRAVITY • 3D CLAY CUTE + IMAGE PRO MAX
             </div>
             <h1 className="mt-2 text-2xl font-extrabold text-white">
-              Phòng Làm Việc 5 Bé AI & Khóa Nhất Quán 90 Ngày
+              Bảng Điều Khiển Antigravity & Khóa Nhất Quán 90 Ngày
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Đăng đều <strong>1 bài/ngày</strong> (xen kẽ <strong>70% Kéo View/Brand</strong> &{' '}
-              <strong>30% Booking 2D</strong>), render Video 3D Clay/Chibi Cute + ảnh{' '}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 text-sky-200">image-pro-max</code> tự động 0đ/tháng trên GitHub Actions.
+              <strong>Antigravity</strong> trực tiếp điều phối 5 bé AI đăng đều <strong>1 bài/ngày</strong> (Lịch A: 4 ngày Video 3D Cute + 3 ngày Carousel PNG/PDF{' '}
+              <code className="rounded bg-white/10 px-1.5 py-0.5 text-sky-200">image-pro-max</code>) xuyên suốt từ <strong>Facebook → LinkedIn</strong>.
             </p>
           </div>
 
