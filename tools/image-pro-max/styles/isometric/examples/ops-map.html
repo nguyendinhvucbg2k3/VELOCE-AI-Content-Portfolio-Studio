@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Isometric 3D · "Operations map" (output of the Diagnosis step): the company's floor plan seen at an angle, each
+     department a primary-colored block, walkways joining the blocks, one accent block with a pin is where money leaks. Light background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="isometric"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="isometric" style="--size-m:80px; --size-s:30px">
+  <svg class="is3-art" id="art" viewBox="0 0 1080 1080"></svg>
+  <h1 class="is3-title">Operations<br>map.</h1>
+  <div class="bottom"><p class="is3-small" style="max-width:700px">Process maps, baseline numbers,<br>opportunities ranked by value.</p><span class="is3-logo-box"><img src="{{LOGO}}" alt="TensorLab"></span></div>
+</main>
+<script src="{{STYLES}}/isometric/isometric.js"></script>
+<script>
+  const art = document.getElementById('art'), I = Iso.create(art, { ox: 560, oy: 400, s: 38 });
+  I.box({ x: 0, y: 0, z: -0.5, w: 12, d: 10, h: 0.5, k: -1e5, color: { top: '#fff', left: 'color-mix(in srgb, var(--light) 70%, var(--dark))', right: 'color-mix(in srgb, var(--light) 55%, var(--dark))' } });
+  I.path([[2, 2], [2, 7], [6, 7.3]], { stroke: 8 });
+  I.path([[2, 2], [7.1, 1.9], [10.1, 5.4]], { stroke: 8 });
+  I.path([[7.1, 1.9], [6, 7.3]], { stroke: 8 });
+  I.box({ x: 1, y: 1.2, w: 2, d: 1.6, h: 1.6, color: 'var(--primary)' });
+  I.box({ x: 6, y: 0.8, w: 2.2, d: 2.2, h: 2.6, color: 'var(--primary)' });
+  I.box({ x: 1, y: 6.2, w: 2, d: 2, h: 1.1, color: 'var(--primary)' });
+  I.box({ x: 9.2, y: 4.5, w: 1.8, d: 1.8, h: 2, color: 'var(--primary)' });
+  I.box({ x: 5, y: 6.5, w: 2, d: 1.6, h: 0.9, color: 'var(--accent)' });
+  I.draw();
+  // pin on the accent block
+  const [px, py] = I.point(6, 7.3, 0.9);
+  art.insertAdjacentHTML('beforeend', `<path d="M${px} ${py - 6} L${px - 22} ${py - 60} A30 30 0 1 1 ${px + 22} ${py - 60} Z" fill="var(--dark)"/><circle cx="${px}" cy="${py - 82}" r="12" fill="var(--accent)"/>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Glitch · "What if the AI gets it wrong?" (Four commitments): one large chat bubble, its top half hit by a signal error
+     (sliced, yellow and blue channels split), a yellow horizontal bar, the bottom half clean. The error stops where a person
+     approves. Dark background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="glitch"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .gl-art { left: 0; top: 0; width: 100%; height: 100%; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="glitch" style="--size-m:76px; --size-s:30px">
+  <svg class="gl-art" id="art" viewBox="0 0 1080 1080" shape-rendering="crispEdges">
+    <g id="bubble">
+      <path d="M150 330 H930 V790 H340 L230 880 V790 H150 Z" fill="#fff"/>
+      <rect x="230" y="410" width="560" height="34" fill="var(--primary)"/>
+      <rect x="230" y="480" width="430" height="34" fill="var(--primary)"/>
+      <rect x="230" y="620" width="600" height="34" fill="var(--primary)"/>
+      <rect x="230" y="690" width="360" height="34" fill="var(--primary)"/>
+    </g>
+    <rect x="96" y="566" width="888" height="12" fill="var(--accent)"/>
+  </svg>
+  <h1 class="gl-title">What if the AI<br>gets it wrong?</h1>
+  <div class="bottom"><p class="gl-small" style="max-width:600px">AI drafts the reply. A person approves it before it goes out.</p><img class="gl-logo" src="{{LOGO_WHITE}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/glitch/glitch.js"></script>
+<script>
+  const art = document.getElementById('art'), bubble = document.getElementById('bubble');
+  // Top half: split the channels, then slice; the bottom half stays as it is
+  const upper = bubble.cloneNode(true); upper.removeAttribute('id'); art.insertBefore(upper, bubble);
+  const clipTop = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath'); clipTop.id = 'top-half';
+  clipTop.innerHTML = '<rect x="-500" y="0" width="2080" height="566"/>';
+  const clipBottom = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath'); clipBottom.id = 'bottom-half';
+  clipBottom.innerHTML = '<rect x="0" y="566" width="1080" height="600"/>';
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); defs.append(clipTop, clipBottom); art.prepend(defs);
+  bubble.setAttribute('clip-path', 'url(#bottom-half)');
+  const group = Glitch.split(upper, [{ color: 'var(--accent)', dx: -18, dy: 0 }, { color: 'var(--primary)', dx: 18, dy: 6 }]);
+  const v = document.createElementNS('http://www.w3.org/2000/svg', 'g'); v.setAttribute('clip-path', 'url(#top-half)');
+  art.insertBefore(v, group); v.appendChild(group);
+  Glitch.slice(group, { slices: 9, shift: 90, seed: 5, only: [330, 566] });
+  // A few streaks pulled sideways from the right edge of the top half out to the edge of the image, like stretched pixel rows
+  [[372, 10, '#fff'], [430, 6, 'var(--accent)'], [498, 14, '#fff'], [530, 6, 'var(--primary)']].forEach(([y, h, c], i) => {
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    Object.entries({ x: 930 + i * 12, y, width: 200, height: h, fill: c }).forEach(([k, val]) => r.setAttribute(k, val)); art.appendChild(r);
+  });
+</script>
+</body>
+</html>

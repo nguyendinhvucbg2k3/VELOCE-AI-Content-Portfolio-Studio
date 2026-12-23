@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Blueprint · a data pipe drawn in section: two real pipe sections bolted at flanges, the middle section only hidden lines.
+     A chain of dimensions measures time: seconds, 2 days, seconds. Parts list of three, accent dot in the middle. Portrait format 1080×1350. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  .head { position: absolute; left: 120px; top: 120px; }
+  .head .bp-label { margin-bottom: 18px; }
+  .logo { position: absolute; right: 120px; top: 128px; height: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="blueprint" style="--size-m:76px; --size-s:28px">
+  <svg class="bp-sheet"></svg>
+  <div class="head">
+    <p class="bp-label caps">Drawing: one order</p>
+    <h1 class="bp-title">Broken in<br>the middle.</h1>
+  </div>
+  <img class="logo" src="{{LOGO_WHITE}}" alt="TensorLab">
+  <svg class="bp-drawing">
+    <g id="pipe">
+      <!-- top section: the sales platform -->
+      <rect class="hatch" x="340" y="400" width="22" height="210"/><rect class="hatch" x="498" y="400" width="22" height="210"/>
+      <path class="thick" d="M340,400V610 M362,400V610 M498,400V610 M520,400V610"/>
+      <path class="thin" d="M340,400 q22.5,-12 45,0 t45,0 t45,0 t45,0"/>
+      <rect class="hatch" x="295" y="610" width="67" height="30"/><rect class="hatch" x="498" y="610" width="67" height="30"/>
+      <path class="thick" d="M295,610H565V640H295Z M362,610V640 M498,610V640"/>
+      <!-- middle section: no pipe, only hidden lines -->
+      <path class="hidden" d="M340,640V800 M520,640V800"/>
+      <!-- bottom section: the accounting software -->
+      <rect class="hatch" x="295" y="800" width="67" height="30"/><rect class="hatch" x="498" y="800" width="67" height="30"/>
+      <path class="thick" d="M295,800H565V830H295Z M362,800V830 M498,800V830"/>
+      <rect class="hatch" x="340" y="830" width="22" height="180"/><rect class="hatch" x="498" y="830" width="22" height="180"/>
+      <path class="thick" d="M340,830V1010 M362,830V1010 M498,830V1010 M520,830V1010"/>
+      <path class="thin" d="M340,1010 q22.5,-12 45,0 t45,0 t45,0 t45,0"/>
+      <!-- center line of the pipe and of the bolts -->
+      <path class="center" d="M430,372V1036 M318,596V654 M542,596V654 M318,786V844 M542,786V844"/>
+    </g>
+    <g data-dim="520,400 565,640" data-line="660" data-label="seconds"></g>
+    <g data-dim="565,640 565,800" data-line="660" data-label="2 days"></g>
+    <g data-dim="565,800 520,1010" data-line="660" data-label="seconds"></g>
+    <g data-balloon="1" data-at="200,470" data-to="351,505"></g>
+    <g data-balloon="2" data-at="200,660" data-to="417,717" data-end="none"></g>
+    <g data-balloon="3" data-at="200,880" data-to="351,915"></g>
+    <g data-dot="430,720"></g>
+    <g id="parts-list">
+      <path class="thin" d="M470,1044H966V1244H470Z M470,1094H966 M470,1144H966 M470,1194H966 M526,1044V1244 M812,1044V1244"/>
+      <text x="498" y="1071" text-anchor="middle" dominant-baseline="central" font-size="28">#</text>
+      <text x="540" y="1071" dominant-baseline="central" font-size="28">PART</text>
+      <text x="826" y="1071" dominant-baseline="central" font-size="28">NOTE</text>
+      <text x="498" y="1121" text-anchor="middle" dominant-baseline="central" font-size="28">1</text>
+      <text x="540" y="1121" dominant-baseline="central" font-size="28">Sales platform</text>
+      <text x="826" y="1121" dominant-baseline="central" font-size="28">fine</text>
+      <text x="498" y="1171" text-anchor="middle" dominant-baseline="central" font-size="28">2</text>
+      <text x="540" y="1171" dominant-baseline="central" font-size="28">Manual re-entry</text>
+      <text x="826" y="1171" dominant-baseline="central" font-size="28">AI here</text>
+      <text x="498" y="1221" text-anchor="middle" dominant-baseline="central" font-size="28">3</text>
+      <text x="540" y="1221" dominant-baseline="central" font-size="28">Accounting app</text>
+      <text x="826" y="1221" dominant-baseline="central" font-size="28">fine</text>
+    </g>
+  </svg>
+</main>
+<script src="{{STYLES}}/blueprint/blueprint.js"></script>
+</body>
+</html>

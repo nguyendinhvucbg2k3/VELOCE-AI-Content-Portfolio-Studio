@@ -65,27 +65,89 @@ export interface ReelScript {
   scenes: ReelScene[];
 }
 
+export interface Video3DEpisodeData {
+  episodeNumber: number;
+  streakDay: number;
+  goalTag: 'VIEW_BRAND' | 'BOOKING_2D';
+  hookCommentAuthor: string;
+  hookCommentText: string;
+  hookReplyText: string;
+  bottomTitleLine1: string;
+  bottomTitleLine2: string;
+  bossLine1: string;
+  bossLine2: string;
+  bossLine3: string;
+  designTipHeadline: string;
+  designTipBody: string;
+  ctaText: string;
+  hasVoiceOver: boolean;
+  voiceoverText?: string;
+  prevVideoViews: number;
+  viewsGrowthLabel: string;
+  chartPoints: number[];
+}
+
+export interface ConsistencyConfig {
+  locked: boolean;
+  streakDay: number;
+  streakTarget: number;
+  postsPerDay: number;
+  primaryImageStyle: string;
+  secondaryImageStyle: string;
+  defaultVoiceOver: boolean;
+  goalStrategy: 'VIEW_AND_BOOKING_ALTERNATING';
+}
+
+export interface KaizenReport {
+  runAt: string;
+  topPostId?: string;
+  topPostTitle?: string;
+  topPostEngagement: number;
+  totalCommentsAnalyzed: number;
+  questionsFound: string[];
+  praisesFound: string[];
+  critiquesFound: string[];
+  clonedPostIds: string[];
+  summaryVN: string;
+}
+
+export interface ImageProMaxStyleInfo {
+  id: string;
+  label: string;
+  vibeVN: string;
+  bestForVN: string;
+  recommendedForVeloce?: boolean;
+}
+
 export interface FacebookPost {
   id: string;
   weekLabel: string;
-  daySlot: 'MON' | 'WED' | 'FRI';
+  daySlot: 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
   scheduledAt: string;
   pillar: PostPillar;
   format: PostFormat;
   colorMood?: ColorMood;
+  imageProMaxStyle?: string;
   referenceSource?: string;
   sourceMode?: 'ANTIGRAVITY' | 'GEMINI';
+  kaizenCloneOfPostId?: string;
   title: string;
   captionVN: string;
   captionEN: string;
   hashtags: string[];
   slides: PostSlide[];
   renderedImageUrls: string[];
+  linkedinPdfUrl?: string;
   videoUrl?: string;
   reelScript?: ReelScript;
+  video3D?: Video3DEpisodeData;
   status: PostStatus;
   fbPostId?: string;
   errorMessage?: string;
+  linkedinStatus?: PostStatus;
+  linkedinScheduledAt?: string;
+  linkedinPostUrn?: string;
+  linkedinErrorMessage?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -163,14 +225,23 @@ export interface StudioStateResponse {
     behanceUrl: string;
     portfolioUrl: string;
   };
+  imageProMaxStyles?: ImageProMaxStyleInfo[];
+  imageProMaxAvailable?: boolean;
   cloudStorage: boolean;
   settings: {
     fbPageId?: string;
     fbAppId?: string;
+    linkedinClientId?: string;
+    linkedinPersonUrn?: string;
+    linkedinProfileName?: string;
+    linkedinTokenExpiresAt?: string;
+    hasLinkedinToken?: boolean;
+    linkedinTokenMasked?: string;
     publicBaseUrl?: string;
     autoMode: 'MODE_1_APPROVE' | 'MODE_2_FULL_AUTO';
     postsPerWeek: number;
     bilingual: boolean;
+    consistency?: ConsistencyConfig;
     hasGeminiKey: boolean;
     geminiApiKeyMasked: string;
     hasFbToken: boolean;
@@ -181,4 +252,5 @@ export interface StudioStateResponse {
   assets: StudioAsset[];
   topics: TopicItem[];
   lastWeeklyGeneration?: string;
+  lastKaizenReport?: KaizenReport;
 }

@@ -1,0 +1,39 @@
+{
+  "name": "VELOCE",
+  "colors": {
+    "primary": "#1E96FC",
+    "accent": "#FF8FAB",
+    "dark": "#060D1A",
+    "ink": "#0A1324",
+    "light": "#FFF9F2"
+  },
+  "font": {
+    "main": "Be Vietnam Pro",
+    "css": "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500&display=swap"
+  },
+  "logo": {
+    "horizontal": "logo.svg",
+    "symbol": "symbol.svg",
+    "white_version": {
+      "to_white": [
+        "primary",
+        "ink"
+      ],
+      "remove": []
+    },
+    "white_only_on": [
+      "primary",
+      "dark",
+      "ink"
+    ],
+    "not_directly_on": []
+  },
+  "avoid_words": [
+    "revolutionize",
+    "game-changing",
+    "next level",
+    "cách mạng",
+    "bứt phá",
+    "nâng tầm"
+  ]
+}

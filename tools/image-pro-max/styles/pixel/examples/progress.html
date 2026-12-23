@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Pixel · "No promise of 100% automation" (one of the things the sample brand does not do): an old-computer progress bar of
+     square cells, the first part filled yellow, the last cells empty with a white outline, a pointing-hand cursor at the
+     change-over. Blue background, white logo. Square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="pixel"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .px-canvas { left: 0; top: 0; width: 100%; height: 100%; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="pixel" style="--size-m:84px; --size-s:30px">
+  <svg class="px-canvas" id="art" viewBox="0 0 1080 1080" shape-rendering="crispEdges"></svg>
+  <h1 class="px-title">No promise of<br>100% automation.</h1>
+  <div class="bottom"><p class="px-small" style="max-width:560px">Machines do what they can.<br>A person reviews the rest.</p><img class="px-logo" src="{{LOGO_WHITE}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/pixel/pixel.js"></script>
+<script>
+  const art = document.getElementById('art'), s = 12, x0 = 84, y0 = 470;
+  // Progress bar of 9 big cells: 7 solid yellow, 2 with only a white outline (each big cell is 8×8 pixels)
+  const solid = Array(8).fill('aaaaaaaa'), outline = ['wwwwwwww', 'w......w', 'w......w', 'w......w', 'w......w', 'w......w', 'w......w', 'wwwwwwww'];
+  for (let i = 0; i < 9; i++) Pixel.bitmap(art, { x: x0 + i * 106, y: y0, cell: s, palette: { a: 'var(--accent)', w: 'var(--on-primary)' }, rows: i < 7 ? solid : outline });
+  // Outer frame of the bar, 1 pixel line
+  Pixel.bitmap(art, { x: x0 - 2 * s, y: y0 - 2 * s, cell: s, palette: { w: 'var(--on-primary)' }, rows: ['w'.repeat(82), ...Array(10).fill('w' + '.'.repeat(80) + 'w'), 'w'.repeat(82)] });
+  // Hand cursor pointing at the first empty cell: a person does the rest
+  const hand = ['..ww......', '..wbw.....', '..wbw.....', '..wbwww...', '..wbwbwww.', 'wwwbwbwbw.', 'wbwbbbbbw.', 'wbbbbbbbw.', '.wbbbbbw..', '..wbbbbw..', '...wwwww..'];
+  Pixel.bitmap(art, { x: 84 + 7 * 106 + 20, y: y0 + 120, cell: s, palette: { w: '#fff', b: 'var(--ink)' }, rows: hand });
+</script>
+</body>
+</html>

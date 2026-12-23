@@ -56,27 +56,81 @@ export interface ReelScript {
   scenes: ReelScene[];
 }
 
+export interface Video3DEpisodeData {
+  episodeNumber: number;
+  streakDay: number;
+  goalTag: 'VIEW_BRAND' | 'BOOKING_2D';
+  hookCommentAuthor: string;
+  hookCommentText: string;
+  hookReplyText: string;
+  bottomTitleLine1: string;
+  bottomTitleLine2: string;
+  bossLine1: string;
+  bossLine2: string;
+  bossLine3: string;
+  designTipHeadline: string;
+  designTipBody: string;
+  ctaText: string;
+  hasVoiceOver: boolean;
+  voiceoverText?: string;
+  prevVideoViews: number;
+  viewsGrowthLabel: string;
+  chartPoints: number[];
+}
+
+export interface ConsistencyConfig {
+  locked: boolean;
+  streakDay: number;
+  streakTarget: number;
+  postsPerDay: number;
+  primaryImageStyle: string;
+  secondaryImageStyle: string;
+  defaultVoiceOver: boolean;
+  goalStrategy: 'VIEW_AND_BOOKING_ALTERNATING';
+}
+
+export interface KaizenReport {
+  runAt: string;
+  topPostId?: string;
+  topPostTitle?: string;
+  topPostEngagement: number;
+  totalCommentsAnalyzed: number;
+  questionsFound: string[];
+  praisesFound: string[];
+  critiquesFound: string[];
+  clonedPostIds: string[];
+  summaryVN: string;
+}
+
 export interface FacebookPost {
   id: string;
   weekLabel: string;
-  daySlot: 'MON' | 'WED' | 'FRI';
+  daySlot: 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN';
   scheduledAt: string;
   pillar: PostPillar;
   format: PostFormat;
   colorMood?: ColorMood;
+  imageProMaxStyle?: string;
   sourceMode?: 'ANTIGRAVITY' | 'GEMINI';
   referenceSource?: string;
+  kaizenCloneOfPostId?: string;
   title: string;
   captionVN: string;
   captionEN: string;
   hashtags: string[];
   slides: PostSlide[];
   renderedImageUrls: string[];
+  linkedinPdfUrl?: string;
   videoUrl?: string;
   reelScript?: ReelScript;
+  video3D?: Video3DEpisodeData;
   status: PostStatus;
   fbPostId?: string;
   errorMessage?: string;
+  linkedinStatus?: PostStatus;
+  linkedinScheduledAt?: string;
+  linkedinPostUrn?: string;
+  linkedinErrorMessage?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -97,10 +151,17 @@ export interface StudioSettings {
   fbPageAccessToken?: string;
   fbAppId?: string;
   fbAppSecret?: string;
+  linkedinClientId?: string;
+  linkedinClientSecret?: string;
+  linkedinAccessToken?: string;
+  linkedinPersonUrn?: string;
+  linkedinProfileName?: string;
+  linkedinTokenExpiresAt?: string;
   publicBaseUrl?: string;
   autoMode: 'MODE_1_APPROVE' | 'MODE_2_FULL_AUTO';
   postsPerWeek: number;
   bilingual: boolean;
+  consistency?: ConsistencyConfig;
 }
 
 export interface StudioState {
@@ -110,6 +171,7 @@ export interface StudioState {
   assets: StudioAsset[];
   topics: TopicItem[];
   lastWeeklyGeneration?: string;
+  lastKaizenReport?: KaizenReport;
 }
 
 const LOCAL_DB_FILE = path.join(DATA_DIR, 'studio.json');
@@ -139,10 +201,24 @@ function defaultState(): StudioState {
       fbPageAccessToken: ENV.FB_PAGE_ACCESS_TOKEN || '',
       fbAppId: ENV.FB_APP_ID || '',
       fbAppSecret: ENV.FB_APP_SECRET || '',
+      linkedinClientId: ENV.LINKEDIN_CLIENT_ID || '',
+      linkedinClientSecret: ENV.LINKEDIN_CLIENT_SECRET || '',
+      linkedinAccessToken: ENV.LINKEDIN_ACCESS_TOKEN || '',
+      linkedinPersonUrn: ENV.LINKEDIN_PERSON_URN || '',
       publicBaseUrl: ENV.PUBLIC_BASE_URL,
       autoMode: 'MODE_1_APPROVE',
-      postsPerWeek: 3,
+      postsPerWeek: 7,
       bilingual: true,
+      consistency: {
+        locked: true,
+        streakDay: 1,
+        streakTarget: 90,
+        postsPerDay: 1,
+        primaryImageStyle: 'isometric',
+        secondaryImageStyle: 'paper-layers',
+        defaultVoiceOver: false,
+        goalStrategy: 'VIEW_AND_BOOKING_ALTERNATING',
+      },
     },
     posts: [],
     behanceProjects: INITIAL_BEHANCE_32,

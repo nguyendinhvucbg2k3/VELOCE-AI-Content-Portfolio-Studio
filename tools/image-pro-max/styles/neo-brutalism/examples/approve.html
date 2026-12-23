@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Neo-brutalism · "AI suggests, you approve": a tilted blue "AI suggests" label, a thick arrow, a round stamp with a check mark,
+     a "You approve" label. Line taken from the sample brand's content. Yellow background. Square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  .l1 { left: 70px; top: 214px; font-size: 96px; transform: rotate(-5deg); }
+  .l2 { left: 470px; top: 700px; font-size: 52px; transform: rotate(4deg); }
+  .note { position: absolute; left: 80px; bottom: 80px; max-width: 360px; }
+  .nb-logo { right: 90px; top: 70px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="neo-brutalism" style="--size-m:96px; --size-s:30px">
+  <svg class="nb-art" viewBox="0 0 1080 1080">
+    <path d="M260 420 C 300 560, 420 620, 560 600 L 552 560 L 650 620 L 572 690 L 566 648 C 400 670, 250 600, 210 430 Z" fill="#fff" data-shadow="12"/>
+    <circle cx="790" cy="520" r="170" fill="#fff" data-shadow="16"/>
+    <circle cx="790" cy="520" r="128" fill="none" stroke="var(--primary)" stroke-width="10" stroke-dasharray="20 14"/>
+    <path d="M720 520 L 772 572 L 868 462" fill="none" stroke="var(--ink)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M720 520 L 772 572 L 868 462" fill="none" stroke="var(--primary)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 820 L 172 870 L 222 892 L 172 914 L 150 964 L 128 914 L 78 892 L 128 870 Z" fill="var(--light)" data-shadow="8" data-border="5"/>
+  </svg>
+  <div class="nb-label primary nb-block l1">AI suggests</div>
+  <div class="nb-label nb-block l2">You approve</div>
+  
+  <div class="nb-logo"><img src="{{LOGO}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/neo-brutalism/neo-brutalism.js"></script>
+</body>
+</html>

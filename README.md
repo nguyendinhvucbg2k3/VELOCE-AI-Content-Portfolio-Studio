@@ -34,6 +34,17 @@ Hệ thống Web App hợp nhất cho thương hiệu cá nhân **VELOCE (Thạc
    - `VELOCE_STUDIO_URL`: `https://<ten-app-cua-ban>.onrender.com`
    - `CRON_SECRET`: giá trị khớp với `CRON_SECRET` trên Render.
 
-> **Lịch chạy tự động (GitHub Actions):**
-> - **09:00 sáng Chủ Nhật (VN):** Tự tạo 3 bài tuần mới + render toàn bộ ảnh chờ bạn duyệt.
-> - **19:30 Thứ 2, Thứ 4, Thứ 6 (VN):** Tự động đăng các bài bạn đã bấm **Duyệt** lên Fanpage.
+> **Lịch chạy tự động (GitHub Actions — Lịch A 0đ/tháng):**
+> - **18:00 hằng ngày (VN):** Hybrid Worker (`veloce-v4-daily-3d-automation.yml`) tự động render cả **Video 3D Clay/Chibi Cute** (`Remotion + Three.js` + `edge-tts`) lẫn **Carousel `image-pro-max` PNG + PDF Swipe Carousel** (qua `check.py` kiểm lỗi dấu tiếng Việt) và đẩy lên Supabase Storage.
+> - **19:30 hằng ngày (VN):** Tự động đăng đúng **1 bài/ngày** lên **Facebook Fanpage** (T2/T4/T6/CN: Video 3D Cute • T3/T5/T7: Carousel nhiều ảnh `image-pro-max`).
+> - **08:30 sáng hôm sau (VN):** Tự động đăng bản **Song ngữ Anh–Việt** (Tiếng Anh đứng trước) lên **LinkedIn cá nhân** (Native Video MP4 hoặc **PDF Swipe Carousel**).
+> - **09:00 sáng Chủ Nhật (VN):** Bé **Kaizen** tự động đọc số liệu & bình luận thật trên Fanpage, tổng hợp Hỏi/Khen/Chê và nhân bản **x3 biến thể mới** từ bài tương tác cao nhất tuần.
+
+---
+
+## Nâng cấp VELOCE AI Studio v4 (FB + LinkedIn • Video 3D Cute + `image-pro-max` PDF)
+- **Phòng làm việc 5 Bé AI 3D Clay/Chibi (`video-studio/`):** Render video `1080×1920` 100% 3D hoạt hình dễ thương (`Chủ đề`, `Hook`, `Kịch bản`, `Edit`, `Kaizen` + `Sếp VELOCE`), hỗ trợ **âm thanh kép** (bật/tắt giọng đọc AI `edge-tts` tiếng Việt theo từng tập).
+- **Nâng cấp hình ảnh & PDF Carousel với `image-pro-max` (`tools/image-pro-max/` + `brand/`):** 23 style đồ họa chuẩn nhận diện VELOCE, tự kiểm lỗi (`check.py`) và tự động gộp thành **1 file PDF nhiều trang** cho LinkedIn Swipe Carousel.
+- **Kết nối LinkedIn cá nhân 1 chạm (`server/services/linkedin.ts`):** Tạo App miễn phí tại `https://www.linkedin.com/developers/apps`, bật *Share on LinkedIn* + *Sign In with LinkedIn using OpenID Connect*, thêm Redirect URL `https://<app-cua-ban>.onrender.com/api/linkedin/oauth/callback`, rồi bấm **Kết nối LinkedIn 1 chạm** ngay trên tab **3D Cute & 90 Ngày** (hỗ trợ gia hạn token 60 ngày chỉ với 1 bấm).
+- **GitHub Secrets cần có cho Hybrid Worker 0đ:** `VELOCE_STUDIO_URL`, `CRON_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+

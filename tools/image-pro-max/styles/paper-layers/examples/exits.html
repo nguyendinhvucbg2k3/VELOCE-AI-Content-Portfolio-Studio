@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Paper layers · "Every step has an exit" (how we work with clients): six paper frames nested into a tunnel,
+     each layer one step, deeper and darker; each frame has an accent door cut on its right side. Light primary background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="paper-layers"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="paper-layers" style="--size-m:76px; --size-s:30px">
+  <svg class="pl-art" id="art" viewBox="0 0 1080 1080"></svg>
+  <h1 class="pl-title">Every step<br>has an exit.</h1>
+  <div class="bottom"><p class="pl-small" style="max-width:700px">Stop at any step and keep everything you got.</p><span class="pl-logo-box"><img src="{{LOGO}}" alt="TensorLab"></span></div>
+</main>
+<script src="{{STYLES}}/paper-layers/paper-layers.js"></script>
+<script>
+  const art = document.getElementById('art');
+  const outer = [-40, -80, 1160, 1240], last = [500, 590, 150, 110];
+  const hole = k => { const t = Math.pow(k / 6, 0.8); return [0, 1, 2, 3].map(i => [76, 300, 928, 560][i] * (1 - t) + last[i] * t); };
+  const colors = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+  const layers = [];
+  for (let k = 0; k < 6; k++) {
+    const [x, y, w, h] = k === 0 ? outer : hole(k - 1), [a, b, c, d] = hole(k);
+    layers.push({ d: Paper.frame(x, y, w, h, k ? 26 - k * 3 : 0, [a, b, c, d, 24 - k * 3]), color: colors[k], shadow: `color-mix(in srgb, ${colors[k + 1] || 'var(--s7)'} 60%, var(--dark))` });
+  }
+  layers.push({ d: Paper.rect(...hole(5), 10), color: 'var(--s7)', shadow: false });
+  // Deep layers first, near frames last: the near frame's shadow falls inside the hole, along its top edge
+  Paper.stack(art, layers.reverse(), { dx: 0, dy: 16 });
+  // An accent door on each frame, in that frame's right-hand band
+  for (let k = 1; k < 6; k++) {
+    const [x, y, w, h] = hole(k - 1), [a, , c] = hole(k), band = (x + w) - (a + c);
+    const cw = Math.max(14, band * 0.42), ch = cw * 1.9, cx = a + c + (band - cw) / 2, cy = y + h * 0.5 - ch / 2;
+    art.insertAdjacentHTML('beforeend', `<rect x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" rx="${(cw / 6).toFixed(1)}" fill="var(--accent)"/>`);
+  }
+</script>
+</body>
+</html>

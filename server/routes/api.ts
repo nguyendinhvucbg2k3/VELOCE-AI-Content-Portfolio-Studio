@@ -32,6 +32,23 @@ import {
   replyToFacebookComment,
   testFacebookConnection,
 } from '../services/facebook.js';
+import {
+  generate30DayConsistentBuffer,
+  getConsistencyConfig,
+  runWeeklyKaizenCycle,
+} from '../services/fiveAgents.js';
+import {
+  IMAGE_PRO_MAX_STYLES,
+  ImageProMaxStyle,
+  isImageProMaxAvailable,
+  renderCarouselWithLinkedInPdf,
+} from '../services/imageProMax.js';
+import {
+  buildLinkedInOAuthUrl,
+  exchangeLinkedInAuthCode,
+  publishPostToLinkedIn,
+  testLinkedInConnection,
+} from '../services/linkedin.js';
 
 export const apiRouter = express.Router();
 
@@ -79,9 +96,10 @@ async function renderAllSlidesForPost(post: FacebookPost, publicBaseUrl?: string
 apiRouter.get('/health', (_req, res) => {
   res.json({
     ok: true,
-    version: '3.0.0-art-first',
+    version: '4.0.0-cute-3d-pro-max',
     service: 'veloce-ai-studio',
     cloudStorage: isCloudStorageEnabled(),
+    imageProMaxAvailable: isImageProMaxAvailable(),
     timestamp: new Date().toISOString(),
   });
 });
@@ -92,22 +110,30 @@ apiRouter.get('/state', async (_req, res) => {
     brand: VELOCE_BRAND,
     pillars: PILLAR_META,
     moods: MOOD_PALETTES,
+    imageProMaxStyles: IMAGE_PRO_MAX_STYLES,
+    imageProMaxAvailable: isImageProMaxAvailable(),
     cloudStorage: isCloudStorageEnabled(),
     settings: {
       ...state.settings,
+      consistency: getConsistencyConfig(state),
       hasGeminiKey: Boolean(state.settings.geminiApiKey),
       geminiApiKeyMasked: maskSecret(state.settings.geminiApiKey),
       hasFbToken: Boolean(state.settings.fbPageAccessToken),
       fbPageAccessTokenMasked: maskSecret(state.settings.fbPageAccessToken),
+      hasLinkedinToken: Boolean(state.settings.linkedinAccessToken),
+      linkedinTokenMasked: maskSecret(state.settings.linkedinAccessToken),
       geminiApiKey: undefined,
       fbPageAccessToken: undefined,
       fbAppSecret: undefined,
+      linkedinAccessToken: undefined,
+      linkedinClientSecret: undefined,
     },
     posts: state.posts,
     behanceProjects: state.behanceProjects,
     assets: state.assets,
     topics: state.topics,
     lastWeeklyGeneration: state.lastWeeklyGeneration,
+    lastKaizenReport: state.lastKaizenReport,
   });
 });
 
@@ -128,6 +154,18 @@ apiRouter.post('/settings', async (req, res) => {
   }
   if (typeof body.fbAppSecret === 'string' && body.fbAppSecret.trim()) {
     state.settings.fbAppSecret = body.fbAppSecret.trim();
+  }
+  if (typeof body.linkedinClientId === 'string') {
+    state.settings.linkedinClientId = body.linkedinClientId.trim();
+  }
+  if (typeof body.linkedinClientSecret === 'string' && body.linkedinClientSecret.trim()) {
+    state.settings.linkedinClientSecret = body.linkedinClientSecret.trim();
+  }
+  if (typeof body.linkedinAccessToken === 'string' && body.linkedinAccessToken.trim()) {
+    state.settings.linkedinAccessToken = body.linkedinAccessToken.trim();
+  }
+  if (typeof body.linkedinPersonUrn === 'string') {
+    state.settings.linkedinPersonUrn = body.linkedinPersonUrn.trim();
   }
   if (typeof body.publicBaseUrl === 'string' && body.publicBaseUrl.trim()) {
     state.settings.publicBaseUrl = body.publicBaseUrl.trim().replace(/\/$/, '');
@@ -798,3 +836,368 @@ ${proj.tags.join(', ')}
   archive.append(seoMd, { name: 'Behance_SEO_Bilingual.md' });
   await archive.finalize();
 });
+
+// ================= VELOCE STUDIO v4: 3D CUTE WORKFLOW, 30-DAY BUFFER, KAIZEN & IMAGE-PRO-MAX =================
+
+apiRouter.post('/v4/consistency', async (req, res) => {
+  try {
+    const state = await loadState();
+    const cur = getConsistencyConfig(state);
+    const body = req.body || {};
+    state.settings.consistency = {
+      ...cur,
+      locked: typeof body.locked === 'boolean' ? body.locked : cur.locked,
+      streakDay: typeof body.streakDay === 'number' ? Math.max(1, Math.min(90, body.streakDay)) : cur.streakDay,
+      streakTarget: typeof body.streakTarget === 'number' ? body.streakTarget : cur.streakTarget,
+      postsPerDay: typeof body.postsPerDay === 'number' ? body.postsPerDay : cur.postsPerDay,
+      primaryImageStyle: typeof body.primaryImageStyle === 'string' ? body.primaryImageStyle : cur.primaryImageStyle,
+      secondaryImageStyle: typeof body.secondaryImageStyle === 'string' ? body.secondaryImageStyle : cur.secondaryImageStyle,
+      defaultVoiceOver: typeof body.defaultVoiceOver === 'boolean' ? body.defaultVoiceOver : cur.defaultVoiceOver,
+    };
+    await saveState(state);
+    res.json({ ok: true, consistency: state.settings.consistency });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to update consistency settings' });
+  }
+});
+
+apiRouter.post('/v4/buffer/generate-30-days', async (req, res) => {
+  try {
+    const state = await loadState();
+    const days = Math.min(30, Math.max(1, Number(req.body?.days || 30)));
+    const newPosts = generate30DayConsistentBuffer(state, days);
+    state.posts = [...newPosts, ...state.posts];
+    state.lastWeeklyGeneration = new Date().toISOString();
+    await saveState(state);
+    res.json({
+      ok: true,
+      count: newPosts.length,
+      message: `5 AI Agents đã tạo kho dự trữ ${newPosts.length} ngày nội dung nhất quán (xen kẽ View/Brand & Booking 2D).`,
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Generate 30-day buffer failed' });
+  }
+});
+
+apiRouter.post('/v4/kaizen/run', async (_req, res) => {
+  try {
+    const state = await loadState();
+    const { report, clonedPosts } = await runWeeklyKaizenCycle(state);
+    state.lastKaizenReport = report;
+    state.posts = [...clonedPosts, ...state.posts];
+    await saveState(state);
+    res.json({ ok: true, report, clonedCount: clonedPosts.length });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Kaizen cycle failed' });
+  }
+});
+
+apiRouter.post('/v4/posts/:id/toggle-voiceover', async (req, res) => {
+  try {
+    const state = await loadState();
+    const post = state.posts.find((p) => p.id === req.params.id);
+    if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+    if (!post.video3D) {
+      return res.status(400).json({ ok: false, error: 'Bài này không phải tập Video 3D.' });
+    }
+    post.video3D.hasVoiceOver =
+      typeof req.body?.hasVoiceOver === 'boolean'
+        ? req.body.hasVoiceOver
+        : !post.video3D.hasVoiceOver;
+    if (typeof req.body?.voiceoverText === 'string') {
+      post.video3D.voiceoverText = req.body.voiceoverText;
+    }
+    post.updatedAt = new Date().toISOString();
+    await saveState(state);
+    res.json({ ok: true, post });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Toggle voiceover failed' });
+  }
+});
+
+apiRouter.post('/v4/posts/:id/render-image-pro-max', async (req, res) => {
+  try {
+    const state = await loadState();
+    const post = state.posts.find((p) => p.id === req.params.id);
+    if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+
+    const cfg = getConsistencyConfig(state);
+    const requestedStyle = (req.body?.style || post.imageProMaxStyle || cfg.primaryImageStyle) as ImageProMaxStyle;
+    const format = (req.body?.format || 'portrait') as 'portrait' | 'square' | 'story' | 'wide';
+
+    const result = await renderCarouselWithLinkedInPdf({
+      postId: post.id,
+      slides: post.slides,
+      style: requestedStyle,
+      format,
+      publicBaseUrl: state.settings.publicBaseUrl,
+    });
+
+    if (result.ok && result.renderedImageUrls.length > 0) {
+      post.renderedImageUrls = result.renderedImageUrls;
+      if (result.linkedinPdfUrl) post.linkedinPdfUrl = result.linkedinPdfUrl;
+      post.imageProMaxStyle = requestedStyle;
+      post.updatedAt = new Date().toISOString();
+      await saveState(state);
+      return res.json({
+        ok: true,
+        post,
+        linkedinPdfUrl: result.linkedinPdfUrl,
+        checkReports: result.checkReports,
+      });
+    }
+
+    // Graceful fallback on Render Free (no Chrome)
+    const fallbackUrls = await renderAllSlidesForPost(post, state.settings.publicBaseUrl);
+    post.imageProMaxStyle = requestedStyle;
+    post.renderedImageUrls = fallbackUrls;
+    post.updatedAt = new Date().toISOString();
+    await saveState(state);
+    res.json({
+      ok: true,
+      post,
+      checkReports: [`Fallback SVG renderer (${result.error || 'Chrome unavailable on Render Free'})`],
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'image-pro-max render failed' });
+  }
+});
+
+// Hybrid Cloud 0đ Worker API (called by GitHub Actions 7GB RAM runner)
+apiRouter.get('/v4/worker/next-video-job', async (req, res) => {
+  const secret = req.headers['x-cron-secret'] || req.query.secret;
+  if (secret !== ENV.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized worker secret' });
+  }
+  const state = await loadState();
+  const cfg = getConsistencyConfig(state);
+  const warehouseCount = state.posts.filter((p) => p.status !== 'PUBLISHED').length;
+
+  const job = state.posts.find(
+    (p) =>
+      p.format === 'REEL_VIDEO_9x16' &&
+      !p.videoUrl &&
+      (p.status === 'APPROVED' || p.status === 'PENDING_REVIEW') &&
+      p.video3D
+  );
+
+  if (!job || !job.video3D) {
+    return res.json({ ok: true, hasJob: false });
+  }
+
+  res.json({
+    ok: true,
+    hasJob: true,
+    postId: job.id,
+    title: job.title,
+    imageProMaxStyle: job.imageProMaxStyle || cfg.primaryImageStyle,
+    slide: job.slides[0] || null,
+    episodeProps: {
+      ...job.video3D,
+      streakTarget: cfg.streakTarget,
+      warehouseCount,
+      agents: [
+        { id: 'kaizen', name: 'Kaizen', color: '#FFD166', statusText: 'đang đọc số liệu & comment...', doneText: 'chốt bài nhân bản x3', totalSteps: 5 },
+        { id: 'edit', name: 'Edit', color: '#C084FC', statusText: 'đang dựng 3D & ảnh pro max...', doneText: 'xuất video 1080p xong', totalSteps: 5, sleepyAtFrame: 175 },
+        { id: 'hook', name: 'Hook', color: '#FF8FAB', statusText: 'đang viết câu mở 3 giây...', doneText: 'chốt hook siêu cuốn', totalSteps: 3 },
+        { id: 'script', name: 'Kịch bản', color: '#5EEAD4', statusText: 'đang viết flow nhất quán...', doneText: 'xong kịch bản & caption', totalSteps: 2 },
+        { id: 'topic', name: 'Chủ đề', color: '#38BDF8', statusText: 'đang lọc kho 30 ngày...', doneText: 'chốt chủ đề tập mới', totalSteps: 2 },
+      ],
+    },
+  });
+});
+
+apiRouter.post('/v4/worker/complete-video-job', async (req, res) => {
+  const secret = req.headers['x-cron-secret'] || req.query.secret;
+  if (secret !== ENV.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized worker secret' });
+  }
+  const { postId, videoUrl, thumbnailUrl } = req.body || {};
+  if (!postId || !videoUrl) {
+    return res.status(400).json({ ok: false, error: 'Thiếu postId hoặc videoUrl' });
+  }
+  const state = await loadState();
+  const post = state.posts.find((p) => p.id === postId);
+  if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+
+  post.videoUrl = videoUrl;
+  if (thumbnailUrl) {
+    post.renderedImageUrls = [thumbnailUrl, ...post.renderedImageUrls.filter((u) => u !== thumbnailUrl)];
+  }
+  post.updatedAt = new Date().toISOString();
+  await saveState(state);
+  res.json({ ok: true, postId: post.id, videoUrl: post.videoUrl });
+});
+
+// Hybrid Cloud 0đ Worker API for image-pro-max Carousels + LinkedIn Swipe PDF
+apiRouter.get('/v4/worker/next-carousel-job', async (req, res) => {
+  const secret = req.headers['x-cron-secret'] || req.query.secret;
+  if (secret !== ENV.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized worker secret' });
+  }
+  const state = await loadState();
+  const cfg = getConsistencyConfig(state);
+  const job = state.posts.find(
+    (p) =>
+      p.format !== 'REEL_VIDEO_9x16' &&
+      (!p.linkedinPdfUrl || p.renderedImageUrls.length === 0) &&
+      (p.status === 'APPROVED' || p.status === 'PENDING_REVIEW') &&
+      p.slides.length > 0
+  );
+  if (!job) {
+    return res.json({ ok: true, hasJob: false });
+  }
+  res.json({
+    ok: true,
+    hasJob: true,
+    postId: job.id,
+    title: job.title,
+    style: job.imageProMaxStyle || cfg.primaryImageStyle,
+    slides: job.slides,
+  });
+});
+
+apiRouter.post('/v4/worker/complete-carousel-job', async (req, res) => {
+  const secret = req.headers['x-cron-secret'] || req.query.secret;
+  if (secret !== ENV.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized worker secret' });
+  }
+  const { postId, renderedImageUrls, linkedinPdfUrl } = req.body || {};
+  if (!postId) return res.status(400).json({ ok: false, error: 'Thiếu postId' });
+  const state = await loadState();
+  const post = state.posts.find((p) => p.id === postId);
+  if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+
+  if (Array.isArray(renderedImageUrls) && renderedImageUrls.length > 0) {
+    post.renderedImageUrls = renderedImageUrls;
+  }
+  if (typeof linkedinPdfUrl === 'string' && linkedinPdfUrl) {
+    post.linkedinPdfUrl = linkedinPdfUrl;
+  }
+  post.updatedAt = new Date().toISOString();
+  await saveState(state);
+  res.json({ ok: true, postId: post.id, linkedinPdfUrl: post.linkedinPdfUrl });
+});
+
+// ================= LINKEDIN PERSONAL PROFILE OFFICIAL API (OAUTH + PUBLISH + CRON) =================
+
+apiRouter.get('/linkedin/oauth/start', async (req, res) => {
+  const state = await loadState();
+  const clientId = state.settings.linkedinClientId || ENV.LINKEDIN_CLIENT_ID;
+  const baseUrl = (state.settings.publicBaseUrl || ENV.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  if (!clientId) {
+    return res.status(400).json({ ok: false, error: 'Chưa cấu hình LinkedIn Client ID trong tab Cài đặt.' });
+  }
+  const redirectUri = `${baseUrl}/api/linkedin/oauth/callback`;
+  const authUrl = buildLinkedInOAuthUrl(clientId, redirectUri, `veloce_${Date.now()}`);
+  res.json({ ok: true, authUrl, redirectUri });
+});
+
+apiRouter.get('/linkedin/oauth/callback', async (req, res) => {
+  const code = String(req.query.code || '');
+  const oauthError = String(req.query.error_description || req.query.error || '');
+  if (oauthError) {
+    return res.status(400).send(`<h3>LinkedIn OAuth lỗi:</h3><p>${oauthError}</p><a href="/">Quay lại VELOCE Studio</a>`);
+  }
+  if (!code) {
+    return res.status(400).send('<h3>Thiếu mã code OAuth từ LinkedIn.</h3><a href="/">Quay lại VELOCE Studio</a>');
+  }
+
+  const state = await loadState();
+  const clientId = state.settings.linkedinClientId || ENV.LINKEDIN_CLIENT_ID;
+  const clientSecret = state.settings.linkedinClientSecret || ENV.LINKEDIN_CLIENT_SECRET;
+  const baseUrl = (state.settings.publicBaseUrl || ENV.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const redirectUri = `${baseUrl}/api/linkedin/oauth/callback`;
+
+  const exchanged = await exchangeLinkedInAuthCode(clientId, clientSecret, code, redirectUri);
+  if (!exchanged.ok || !exchanged.accessToken) {
+    return res.status(400).send(`<h3>Đổi LinkedIn Token thất bại:</h3><p>${exchanged.error}</p><a href="/">Quay lại VELOCE Studio</a>`);
+  }
+
+  state.settings.linkedinAccessToken = exchanged.accessToken;
+  state.settings.linkedinPersonUrn = exchanged.personUrn;
+  state.settings.linkedinProfileName = exchanged.profileName;
+  state.settings.linkedinTokenExpiresAt = exchanged.expiresAt;
+  await saveState(state);
+
+  res.redirect('/?linkedin=connected');
+});
+
+apiRouter.post('/linkedin/test', async (_req, res) => {
+  const state = await loadState();
+  const token = state.settings.linkedinAccessToken || ENV.LINKEDIN_ACCESS_TOKEN;
+  const result = await testLinkedInConnection(token);
+  if (result.ok && result.personUrn) {
+    state.settings.linkedinPersonUrn = result.personUrn;
+    state.settings.linkedinProfileName = result.name;
+    await saveState(state);
+  }
+  res.json(result);
+});
+
+apiRouter.post('/linkedin/posts/:id/publish', async (req, res) => {
+  try {
+    const state = await loadState();
+    const post = state.posts.find((p) => p.id === req.params.id);
+    if (!post) return res.status(404).json({ ok: false, error: 'Post not found' });
+
+    const token = state.settings.linkedinAccessToken || ENV.LINKEDIN_ACCESS_TOKEN;
+    const personUrn = state.settings.linkedinPersonUrn || ENV.LINKEDIN_PERSON_URN;
+    const result = await publishPostToLinkedIn(token, personUrn, post);
+
+    if (result.ok) {
+      post.linkedinStatus = 'PUBLISHED';
+      post.linkedinPostUrn = result.postUrn;
+      post.linkedinErrorMessage = undefined;
+    } else {
+      post.linkedinStatus = 'FAILED';
+      post.linkedinErrorMessage = result.error;
+    }
+    post.updatedAt = new Date().toISOString();
+    await saveState(state);
+    res.json({ ok: result.ok, post, postUrn: result.postUrn, error: result.error });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'LinkedIn publish failed' });
+  }
+});
+
+apiRouter.post('/cron/publish-linkedin-due', async (req, res) => {
+  const secret = req.headers['x-cron-secret'] || req.query.secret;
+  if (secret !== ENV.CRON_SECRET) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized cron secret' });
+  }
+  const state = await loadState();
+  const token = state.settings.linkedinAccessToken || ENV.LINKEDIN_ACCESS_TOKEN;
+  const personUrn = state.settings.linkedinPersonUrn || ENV.LINKEDIN_PERSON_URN;
+  if (!token || !personUrn) {
+    return res.json({ ok: false, error: 'Chưa kết nối LinkedIn Access Token / Person URN.' });
+  }
+
+  const nowMs = Date.now();
+  const due = state.posts.filter((p) => {
+    const liStatus = p.linkedinStatus || p.status;
+    if (liStatus !== 'APPROVED') return false;
+    if (p.linkedinPostUrn) return false;
+    const schedMs = new Date(p.linkedinScheduledAt || p.scheduledAt).getTime();
+    return Number.isFinite(schedMs) && schedMs <= nowMs + 15 * 60 * 1000;
+  });
+
+  const results: { postId: string; ok: boolean; postUrn?: string; error?: string }[] = [];
+  for (const post of due.slice(0, 2)) {
+    const r = await publishPostToLinkedIn(token, personUrn, post);
+    if (r.ok) {
+      post.linkedinStatus = 'PUBLISHED';
+      post.linkedinPostUrn = r.postUrn;
+      post.linkedinErrorMessage = undefined;
+    } else {
+      post.linkedinStatus = 'FAILED';
+      post.linkedinErrorMessage = r.error;
+    }
+    post.updatedAt = new Date().toISOString();
+    results.push({ postId: post.id, ...r });
+  }
+
+  await saveState(state);
+  res.json({ ok: true, publishedCount: results.filter((r) => r.ok).length, results });
+});
+

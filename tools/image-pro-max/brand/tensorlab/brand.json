@@ -1,0 +1,49 @@
+{
+  "name": "TensorLab",
+  "colors": {
+    "primary": "#036AE5",
+    "accent": "#FFC53D",
+    "dark": "#0A1A3A",
+    "ink": "#121317",
+    "light": "#F4F1EA"
+  },
+  "font": {
+    "main": "Google Sans Flex"
+  },
+  "logo": {
+    "horizontal": "logo.svg",
+    "symbol": "symbol.svg",
+    "white_version": {
+      "to_white": [
+        "primary",
+        "ink"
+      ],
+      "remove": [
+        "fill-opacity=\"0.75\""
+      ]
+    },
+    "white_only_on": [
+      "primary"
+    ],
+    "not_directly_on": [
+      "dark",
+      "ink"
+    ]
+  },
+  "avoid_words": [
+    "revolutionize",
+    "game-changing",
+    "next level",
+    "journey",
+    "pivotal",
+    "replace your staff",
+    "cut headcount",
+    "cách mạng",
+    "bứt phá",
+    "nâng tầm",
+    "hành trình",
+    "then chốt",
+    "thay nhân viên",
+    "cắt giảm nhân sự"
+  ]
+}

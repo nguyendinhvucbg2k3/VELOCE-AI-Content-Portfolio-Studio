@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Liquid · "Stop copying data between apps" (Capability: connecting tools and data): two liquid blocks are two apps,
+     stretched into a liquid bridge between them, a yellow drop flowing across the bridge. Data flows by itself instead of being copied by hand. White background. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="liquid"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="liquid" style="--size-m:76px; --size-s:30px">
+  <canvas class="lq-canvas" id="art" data-width="1080" data-height="1080"></canvas>
+  <svg class="lq-canvas" id="marks" viewBox="0 0 1080 1080"></svg>
+  <h1 class="lq-title">Stop copying data<br>between your apps.</h1>
+  <div class="bottom"><p class="lq-small" style="max-width:680px">Connect your tools and let the data flow.</p><img class="lq-logo" src="{{LOGO}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/liquid/liquid.js"></script>
+<script>
+  // Each app window is three stacked liquid bars (a near-square block), joined by a thin liquid bridge
+  const appWindow = (x, y) => [0, 1, 2].map(i => ({ x: x - 90, y: y - 80 + i * 80, x2: x + 90, y2: y - 80 + i * 80, r: 52 }));
+  Liquid.draw(document.getElementById('art'), [
+    { color: 'var(--primary)', threshold: 1.25, drops: [...appWindow(250, 620), ...appWindow(830, 620), { x: 360, y: 640, x2: 720, y2: 600, r: 17 }] },
+    { color: 'var(--accent)', threshold: 1.1, drops: [{ x: 548, y: 619, r: 28 }, { x: 512, y: 623, r: 12 }] }
+  ]);
+  // App-window cues: title-bar dots and text lines, in the color that reads on the primary
+  const sv = document.getElementById('marks');
+  [[250, 620], [830, 620]].forEach(([x, y]) => sv.insertAdjacentHTML('beforeend', `
+    <g style="fill:var(--on-primary)">
+    <circle cx="${x - 100}" cy="${y - 102}" r="9"/><circle cx="${x - 72}" cy="${y - 102}" r="9"/>
+    <rect x="${x - 110}" y="${y - 50}" width="200" height="14" rx="7"/>
+    <rect x="${x - 110}" y="${y - 10}" width="150" height="14" rx="7"/>
+    <rect x="${x - 110}" y="${y + 30}" width="180" height="14" rx="7"/></g>`));
+</script>
+</body>
+</html>

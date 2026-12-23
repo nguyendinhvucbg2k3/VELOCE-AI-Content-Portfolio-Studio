@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Code pattern · "Your tools aren't broken. The gaps between them are.": two separate flow fields (two programs, ink and
+     primary), strokes on the two sides cannot join, the empty gap in the middle is where things break.
+     Line taken from the sample brand's content. Light background. Square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="code-pattern"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="code-pattern" style="--size-m:62px; --size-s:30px">
+  <svg class="cp-canvas" id="canvas" viewBox="0 0 1080 1080"></svg>
+  <div class="cp-top"><div class="cp-text"><h1 class="cp-title">Your tools aren’t broken.<br>The gaps between them are.</h1></div></div>
+  <div class="bottom"><div class="cp-text"><img class="cp-logo" src="{{LOGO}}" alt="TensorLab"></div></div>
+</main>
+<script src="{{STYLES}}/code-pattern/code-pattern.js"></script>
+<script>
+document.fonts.ready.then(() => {
+  // Two programs: two separate flow fields, each with its own seed, so strokes on the two sides cannot join.
+  // The empty gap in the middle is where things break.
+  const canvas = document.getElementById('canvas'), avoid = CodePattern.textArea(canvas, '.cp-text', 30);
+  CodePattern.seed(11);
+  CodePattern.flow(canvas, { avoid, angle: (x, y) => CodePattern.noise(x / 360, y / 360) * .5,
+    within: (x) => x < 500, step: 5, steps: 140, spacing: 17, startCount: 3000, width: 3.2, minPoints: 8, color: () => 'var(--ink)' });
+  CodePattern.seed(29);
+  CodePattern.flow(canvas, { avoid, angle: (x, y) => CodePattern.noise(x / 300 + 20, y / 300) * .9 + .25,
+    within: (x) => x > 580, step: 5, steps: 140, spacing: 17, startCount: 3000, width: 3.2, minPoints: 8, color: () => 'var(--primary)' });
+});
+</script>
+</body>
+</html>

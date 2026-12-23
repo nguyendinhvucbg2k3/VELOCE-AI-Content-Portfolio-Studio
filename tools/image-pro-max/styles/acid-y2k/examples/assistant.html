@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Acid Y2K · "An assistant that knows your data" (Capability: AI in operations): a chrome chat bubble floating above
+     a wireframe floor (the company's data is the ground it stands on), a HUD frame, four-point stars. Dark background, square format. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="acid-y2k"] { display: flex; flex-direction: column; justify-content: space-between; }
+  .bottom { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="acid-y2k" style="--size-m:62px; --size-s:28px">
+  <svg class="ac-art" id="art" viewBox="0 0 1080 1080"></svg>
+  <div><p class="ac-code" style="display:inline-block; padding:6px 14px 5px; background:var(--accent); color:var(--on-accent)">AI in operations</p><h1 class="ac-title" style="margin-top:14px">An assistant that<br>knows your data.</h1></div>
+  <div class="bottom"><p class="ac-small" style="max-width:660px">Answers grounded in your own company’s data.</p><img class="ac-logo" src="{{LOGO_WHITE}}" alt="TensorLab"></div>
+</main>
+<script src="{{STYLES}}/acid-y2k/acid-y2k.js"></script>
+<script>
+  const art = document.getElementById('art');
+  Acid.grid(art, { horizon: 640, bottom: 1080, verticals: 10, rows: 9, color: 'var(--primary)', stroke: 2.5 });
+  // cover the bottom text area so the text stands on a flat background
+  art.insertAdjacentHTML('beforeend', '<rect x="0" y="900" width="1080" height="180" fill="var(--dark)"/>');
+  Acid.chrome(art, 'chrome', { angle: 100 });
+  art.insertAdjacentHTML('beforeend', `
+    <ellipse cx="560" cy="770" rx="230" ry="34" fill="var(--primary)"/>
+    <path d="M370 380 Q370 330 420 330 H720 Q770 330 770 380 V600 Q770 650 720 650 H560 L470 730 L490 650 H420 Q370 650 370 600 Z" fill="url(#chrome)" stroke="#fff" stroke-width="4"/>
+    <rect x="440" y="430" width="260" height="22" rx="11" fill="var(--dark)"/>
+    <rect x="440" y="480" width="200" height="22" rx="11" fill="var(--dark)"/>
+    <rect x="440" y="530" width="230" height="22" rx="11" fill="var(--dark)"/>`);
+  Acid.hud(art, { x: 330, y: 300, w: 480, h: 470, corner: 40, color: '#fff', stroke: 3 });
+  Acid.star(art, { x: 860, y: 340, r: 46, color: 'var(--accent)' });
+  Acid.star(art, { x: 300, y: 720, r: 26, color: '#fff' });
+</script>
+</body>
+</html>

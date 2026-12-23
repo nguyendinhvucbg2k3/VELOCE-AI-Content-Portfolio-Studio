@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Kinetic type · "Start small, win first": the word "small" repeats on seven lines, each wider, heavier and bigger,
+     and the last line turns into "win". The line comes from the sample brand's own content. Primary background, white logo. Square. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="{{FRAME_CSS}}">
+<style>
+  [data-style="kinetic-type"] { display: flex; flex-direction: column; }
+  .kt-repeat { margin-top: auto; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; }
+</style>
+</head>
+<body>
+<main class="frame" data-style="kinetic-type" style="--size-s:32px">
+  <div class="top"><p class="kt-label">Start small, win first.</p><img class="kt-logo" src="{{LOGO_WHITE}}" alt="TensorLab"></div>
+  <div class="kt-repeat" data-word="small" data-times="7" data-wdth="25,151" data-wght="90,740" data-size="44,250" data-last="win" data-last-color="accent"></div>
+</main>
+<script src="{{STYLES}}/kinetic-type/kinetic-type.js"></script>
+</body>
+</html>
