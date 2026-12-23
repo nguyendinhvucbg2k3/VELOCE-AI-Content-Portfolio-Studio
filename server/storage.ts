@@ -145,6 +145,16 @@ export interface StudioAsset {
   createdAt: string;
 }
 
+export interface BossCommand {
+  id: string;
+  message: string;
+  replyVN: string;
+  actionsTaken: string[];
+  handledBy: 'INSTANT_HYBRID' | 'ANTIGRAVITY_DEEP';
+  deepProcessed?: boolean;
+  createdAt: string;
+}
+
 export interface StudioSettings {
   geminiApiKey?: string;
   fbPageId?: string;
@@ -159,6 +169,7 @@ export interface StudioSettings {
   linkedinTokenExpiresAt?: string;
   publicBaseUrl?: string;
   autoMode: 'MODE_1_APPROVE' | 'MODE_2_FULL_AUTO';
+  autoPilotEnabled?: boolean;
   postsPerWeek: number;
   bilingual: boolean;
   consistency?: ConsistencyConfig;
@@ -172,6 +183,8 @@ export interface StudioState {
   topics: TopicItem[];
   lastWeeklyGeneration?: string;
   lastKaizenReport?: KaizenReport;
+  bossCommands?: BossCommand[];
+  bossMemory?: string[];
 }
 
 const LOCAL_DB_FILE = path.join(DATA_DIR, 'studio.json');
@@ -206,7 +219,8 @@ function defaultState(): StudioState {
       linkedinAccessToken: ENV.LINKEDIN_ACCESS_TOKEN || '',
       linkedinPersonUrn: ENV.LINKEDIN_PERSON_URN || '',
       publicBaseUrl: ENV.PUBLIC_BASE_URL,
-      autoMode: 'MODE_1_APPROVE',
+      autoMode: 'MODE_2_FULL_AUTO',
+      autoPilotEnabled: true,
       postsPerWeek: 7,
       bilingual: true,
       consistency: {
@@ -224,6 +238,11 @@ function defaultState(): StudioState {
     behanceProjects: INITIAL_BEHANCE_32,
     assets: [],
     topics: INITIAL_TOPIC_BANK,
+    bossCommands: [],
+    bossMemory: [
+      'Tự động 100% không cần duyệt (Lịch A: T2/T4/T6/CN Video 3D Cute • T3/T5/T7 Carousel PNG+PDF).',
+      'Facebook đăng 19:30 VN (Việt–Anh) • LinkedIn cá nhân đăng 08:30 sáng hôm sau (Anh–Việt).',
+    ],
   };
 }
 

@@ -174,4 +174,16 @@ export const api = {
       `/api/linkedin/posts/${id}/publish`,
       { method: 'POST' }
     ),
+
+  // Antigravity v5 Full-Auto Boss Command & Kill Switch
+  sendBossCommand: (message: string) =>
+    request<{ ok: boolean; command: any; bossMemory: string[] }>('/api/v5/command', {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    }),
+  toggleAutoPilot: (enabled: boolean) =>
+    request<{ ok: boolean; autoPilotEnabled: boolean }>('/api/v5/autopilot', {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    }),
 };
