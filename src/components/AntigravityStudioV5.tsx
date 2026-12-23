@@ -229,27 +229,63 @@ export const AntigravityStudioV5: React.FC<Props> = ({ state, onRefresh, theme }
               )}
             </div>
 
-            {/* Persistent Boss Memory Pills */}
-            {memory.length > 0 && (
-              <div className="mt-3">
+            {/* Persistent Boss Memory Pills with 1-click Reset & per-item Delete */}
+            <div className="mt-3">
+              <div className="flex items-center justify-between gap-2">
                 <div className={`flex items-center gap-1 text-[11px] font-extrabold ${mutedText}`}>
                   <Brain className="h-3.5 w-3.5 text-purple-500" />
                   BỘ NHỚ CHỈ ĐẠO ĐANG ÁP DỤNG ({memory.length})
                 </div>
+                <button
+                  onClick={async () => {
+                    setBusy('mem-reset');
+                    try {
+                      const res = await api.resetBossMemory();
+                      setLiveReply(res.message);
+                      await onRefresh();
+                    } finally {
+                      setBusy(null);
+                    }
+                  }}
+                  disabled={busy !== null}
+                  className="rounded-lg bg-rose-500/15 px-2 py-0.5 text-[10px] font-black text-rose-600 hover:bg-rose-500/25 disabled:opacity-50"
+                >
+                  🗑️ Xoá & khởi động lại bộ nhớ
+                </button>
+              </div>
+              {memory.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
-                  {memory.slice(0, 3).map((m, i) => (
+                  {memory.slice(0, 5).map((m, i) => (
                     <span
                       key={i}
-                      className={`max-w-full truncate rounded-xl px-2.5 py-1 text-[11px] font-semibold ${
-                        isDark ? 'bg-purple-500/15 text-purple-200' : 'bg-purple-50 text-purple-900 border border-purple-200'
+                      className={`inline-flex max-w-full items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold ${
+                        isDark
+                          ? 'bg-purple-500/15 text-purple-200'
+                          : 'bg-purple-50 text-purple-900 border border-purple-200'
                       }`}
                     >
-                      • {m}
+                      <span className="truncate">• {m}</span>
+                      <button
+                        onClick={async () => {
+                          setBusy(`mem-del-${i}`);
+                          try {
+                            await api.deleteBossMemoryItem(i);
+                            await onRefresh();
+                          } finally {
+                            setBusy(null);
+                          }
+                        }}
+                        disabled={busy !== null}
+                        className="ml-0.5 text-rose-500 hover:text-rose-700"
+                        title="Xoá dòng chỉ đạo này"
+                      >
+                        ×
+                      </button>
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* 1-Sentence Input Form */}

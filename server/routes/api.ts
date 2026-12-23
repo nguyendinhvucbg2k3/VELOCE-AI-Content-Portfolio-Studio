@@ -49,7 +49,11 @@ import {
   publishPostToLinkedIn,
   testLinkedInConnection,
 } from '../services/linkedin.js';
-import { handleOneSentenceBossCommand, resetStudioToDayOne } from '../services/bossBrain.js';
+import {
+  handleOneSentenceBossCommand,
+  resetBossMemoryOnly,
+  resetStudioToDayOne,
+} from '../services/bossBrain.js';
 
 export const apiRouter = express.Router();
 
@@ -1275,6 +1279,35 @@ apiRouter.post('/v5/reset', async (_req, res) => {
     });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Reset studio failed' });
+  }
+});
+
+apiRouter.post('/v5/memory/reset', async (_req, res) => {
+  try {
+    const state = await loadState();
+    resetBossMemoryOnly(state);
+    await saveState(state);
+    res.json({
+      ok: true,
+      bossMemory: state.bossMemory || [],
+      message: 'Đã xoá sạch và khởi động lại Bộ nhớ Chỉ đạo mặc định v5!',
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Reset memory failed' });
+  }
+});
+
+apiRouter.delete('/v5/memory/:index', async (req, res) => {
+  try {
+    const idx = Number(req.params.index);
+    const state = await loadState();
+    if (Array.isArray(state.bossMemory) && idx >= 0 && idx < state.bossMemory.length) {
+      state.bossMemory.splice(idx, 1);
+      await saveState(state);
+    }
+    res.json({ ok: true, bossMemory: state.bossMemory || [] });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Delete memory item failed' });
   }
 });
 

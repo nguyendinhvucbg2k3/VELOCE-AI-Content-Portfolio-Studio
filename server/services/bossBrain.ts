@@ -50,6 +50,28 @@ export function resetStudioToDayOne(state: StudioState): { generatedCount: numbe
 }
 
 /**
+ * Clears & restarts ONLY the Boss Memory and Boss Command history (without touching posts or API tokens).
+ */
+export function resetBossMemoryOnly(state: StudioState): void {
+  state.bossMemory = [
+    'Tự động 100% không cần duyệt (Lịch A: T2/T4/T6/CN Video 3D Cute • T3/T5/T7 Carousel PNG+PDF).',
+    'Facebook đăng 19:30 VN (Việt–Anh) • LinkedIn cá nhân đăng 08:30 sáng hôm sau (Anh–Việt).',
+  ];
+  state.bossCommands = [
+    {
+      id: `cmd-mem-reset-${Date.now().toString(36)}`,
+      message: 'Xoá & khởi động lại bộ nhớ chỉ đạo',
+      replyVN:
+        'Đã xoá sạch toàn bộ chỉ đạo cũ và khởi động lại Bộ nhớ Chỉ đạo mặc định chuẩn v5 (giữ nguyên kho bài và kết nối FB/LinkedIn)! ✨',
+      actionsTaken: ['Xoá bộ nhớ chỉ đạo cũ', 'Khởi động lại bộ nhớ mặc định v5'],
+      handledBy: 'INSTANT_HYBRID',
+      deepProcessed: true,
+      createdAt: new Date().toISOString(),
+    },
+  ];
+}
+
+/**
  * Antigravity Hybrid Boss Brain (Instant 2s Response + Persistent Boss Memory for Deep Daily Trigger)
  * Parses any 1-sentence Vietnamese/English instruction from the user, applies immediate studio updates,
  * records it into permanent bossMemory, and queues it for Antigravity's daily deep pass.
@@ -66,7 +88,19 @@ export async function handleOneSentenceBossCommand(
   if (!state.bossMemory) state.bossMemory = [];
   if (!state.bossCommands) state.bossCommands = [];
 
-  // 0. Full Studio Clean Reset
+  // 0a. Clear & restart Boss Memory only
+  if (
+    lower.includes('xoá bộ nhớ') ||
+    lower.includes('xóa bộ nhớ') ||
+    lower.includes('khởi động lại bộ nhớ') ||
+    lower.includes('clear memory') ||
+    lower.includes('reset memory')
+  ) {
+    resetBossMemoryOnly(state);
+    return { command: state.bossCommands[0], stateChanged: true };
+  }
+
+  // 0b. Full Studio Clean Reset
   if (lower.includes('reset') || lower.includes('chạy lại từ đầu') || lower.includes('làm mới toàn bộ')) {
     resetStudioToDayOne(state);
     return { command: state.bossCommands[0], stateChanged: true };
