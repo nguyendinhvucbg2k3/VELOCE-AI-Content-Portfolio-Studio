@@ -35,9 +35,14 @@ function parseArgs() {
 }
 
 async function uploadToSupabase(filePath, storagePath, contentType) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_KEY;
+  const url = (process.env.SUPABASE_URL || '').trim();
+  const key = (process.env.SUPABASE_SERVICE_KEY || '').trim();
   if (!url || !key) return null;
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error(
+      `SUPABASE_URL không hợp lệ ("${url.slice(0, 24)}..."). Phải bắt đầu bằng https:// (VD: https://xxxx.supabase.co). Hãy kiểm tra lại GitHub Secret SUPABASE_URL!`
+    );
+  }
   const sb = createClient(url, key);
   const buf = fs.readFileSync(filePath);
   const { error } = await sb.storage.from('veloce-assets').upload(storagePath, buf, {
@@ -51,8 +56,20 @@ async function uploadToSupabase(filePath, storagePath, contentType) {
 
 async function main() {
   const cli = parseArgs();
-  const appUrl = (process.env.VELOCE_STUDIO_URL || '').replace(/\/$/, '');
-  const cronSecret = process.env.CRON_SECRET || 'veloce-cron-2026-secret';
+  const appUrl = (process.env.VELOCE_STUDIO_URL || '').trim().replace(/\/$/, '');
+  const cronSecret = (process.env.CRON_SECRET || 'veloce-cron-2026-secret').trim();
+
+  // Fail-fast check BEFORE spending minutes rendering 3D video!
+  if (!cli.props) {
+    const sbUrl = (process.env.SUPABASE_URL || '').trim();
+    const sbKey = (process.env.SUPABASE_SERVICE_KEY || '').trim();
+    if (!sbUrl || !/^https?:\/\//i.test(sbUrl) || !sbKey) {
+      console.error(
+        '❌ LỖI CẤU HÌNH SECRET: SUPABASE_URL phải có dạng https://xxxxx.supabase.co và SUPABASE_SERVICE_KEY không được để trống. Kiểm tra GitHub Repo → Settings → Secrets → Actions!'
+      );
+      process.exit(1);
+    }
+  }
 
   let postId = 'local-preview';
   let episodeProps = null;
@@ -112,7 +129,7 @@ async function main() {
     delete episodeProps.voiceoverFile;
   }
 
-  // 3. Write props JSON and invoke Remotion 3D render
+  // 3. Write props JSON and invoke Remotion 3D render (720x1280 HD 9:16 + concurrency=4 -> ~5x faster on GitHub Actions)
   const propsTmp = path.join(OUT_DIR, `${postId}_props.json`);
   const mp4Out = cli.out ? path.resolve(cli.out) : path.join(OUT_DIR, `${postId}.mp4`);
   fs.writeFileSync(propsTmp, JSON.stringify(episodeProps, null, 2), 'utf-8');
@@ -125,6 +142,8 @@ async function main() {
     mp4Out,
     `--props=${propsTmp}`,
     '--gl=angle',
+    '--scale=0.667',
+    '--concurrency=4',
   ];
   if (cli.frames) {
     remotionArgs.push(`--frames=${cli.frames}`);

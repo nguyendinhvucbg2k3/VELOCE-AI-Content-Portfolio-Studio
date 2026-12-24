@@ -20,9 +20,14 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 async function uploadToSupabase(filePath, storagePath, contentType) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_KEY;
+  const url = (process.env.SUPABASE_URL || '').trim();
+  const key = (process.env.SUPABASE_SERVICE_KEY || '').trim();
   if (!url || !key) return null;
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error(
+      `SUPABASE_URL không hợp lệ. Phải bắt đầu bằng https:// (VD: https://xxxx.supabase.co).`
+    );
+  }
   const sb = createClient(url, key);
   const buf = fs.readFileSync(filePath);
   const { error } = await sb.storage.from('veloce-assets').upload(storagePath, buf, {
@@ -35,10 +40,11 @@ async function uploadToSupabase(filePath, storagePath, contentType) {
 }
 
 async function main() {
-  const appUrl = (process.env.VELOCE_STUDIO_URL || '').replace(/\/$/, '');
-  const cronSecret = process.env.CRON_SECRET || 'veloce-cron-2026-secret';
-  if (!appUrl) {
-    console.error('Missing VELOCE_STUDIO_URL.');
+  const appUrl = (process.env.VELOCE_STUDIO_URL || '').trim().replace(/\/$/, '');
+  const cronSecret = (process.env.CRON_SECRET || 'veloce-cron-2026-secret').trim();
+  const sbUrl = (process.env.SUPABASE_URL || '').trim();
+  if (!appUrl || !/^https?:\/\//i.test(sbUrl)) {
+    console.error('❌ Thiếu VELOCE_STUDIO_URL hoặc SUPABASE_URL không phải dạng https://...');
     process.exit(1);
   }
 
