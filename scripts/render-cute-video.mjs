@@ -34,23 +34,45 @@ function parseArgs() {
   return out;
 }
 
-async function uploadToSupabase(filePath, storagePath, contentType) {
-  const url = (process.env.SUPABASE_URL || '').trim();
+function normalizeSupabaseUrl(raw) {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  // Auto-fix if user pasted Supabase Dashboard URL: https://supabase.com/dashboard/project/<ref>/...
+  const dashMatch = s.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dashMatch) {
+    return `https://${dashMatch[1]}.supabase.co`;
+  }
+  // Auto-fix if user pasted a bare project ref like "abcdefghijklmno"
+  if (/^[a-z0-9]{15,30}$/i.test(s)) {
+    return `https://${s}.supabase.co`;
+  }
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    // Strip any accidental path like /rest/v1 or /storage/v1 so Supabase Storage never throws "Invalid path specified in request URL"
+    return new URL(withProto).origin;
+  } catch {
+    return withProto.replace(/\/+$/, '');
+  }
+}
+
+async function getVerifiedSupabase() {
+  const url = normalizeSupabaseUrl(process.env.SUPABASE_URL);
   const key = (process.env.SUPABASE_SERVICE_KEY || '').trim();
   if (!url || !key) return null;
-  if (!/^https?:\/\//i.test(url)) {
-    throw new Error(
-      `SUPABASE_URL không hợp lệ ("${url.slice(0, 24)}..."). Phải bắt đầu bằng https:// (VD: https://xxxx.supabase.co). Hãy kiểm tra lại GitHub Secret SUPABASE_URL!`
-    );
-  }
   const sb = createClient(url, key);
+  return { sb, url };
+}
+
+async function uploadToSupabase(filePath, storagePath, contentType) {
+  const client = await getVerifiedSupabase();
+  if (!client) return null;
   const buf = fs.readFileSync(filePath);
-  const { error } = await sb.storage.from('veloce-assets').upload(storagePath, buf, {
+  const { error } = await client.sb.storage.from('veloce-assets').upload(storagePath, buf, {
     contentType,
     upsert: true,
   });
-  if (error) throw new Error(`Supabase upload failed: ${error.message}`);
-  const { data } = sb.storage.from('veloce-assets').getPublicUrl(storagePath);
+  if (error) throw new Error(`Supabase upload failed (${client.url}): ${error.message}`);
+  const { data } = client.sb.storage.from('veloce-assets').getPublicUrl(storagePath);
   return data.publicUrl;
 }
 
@@ -59,16 +81,25 @@ async function main() {
   const appUrl = (process.env.VELOCE_STUDIO_URL || '').trim().replace(/\/$/, '');
   const cronSecret = (process.env.CRON_SECRET || 'veloce-cron-2026-secret').trim();
 
-  // Fail-fast check BEFORE spending minutes rendering 3D video!
+  // Fail-fast LIVE Supabase Storage check (1 second) BEFORE rendering 3D video!
   if (!cli.props) {
-    const sbUrl = (process.env.SUPABASE_URL || '').trim();
-    const sbKey = (process.env.SUPABASE_SERVICE_KEY || '').trim();
-    if (!sbUrl || !/^https?:\/\//i.test(sbUrl) || !sbKey) {
-      console.error(
-        '❌ LỖI CẤU HÌNH SECRET: SUPABASE_URL phải có dạng https://xxxxx.supabase.co và SUPABASE_SERVICE_KEY không được để trống. Kiểm tra GitHub Repo → Settings → Secrets → Actions!'
-      );
+    const client = await getVerifiedSupabase();
+    if (!client) {
+      console.error('❌ Thiếu SUPABASE_URL hoặc SUPABASE_SERVICE_KEY trong GitHub Secrets!');
       process.exit(1);
     }
+    console.log(`Testing Supabase Storage write at ${client.url} ...`);
+    const { error: probeErr } = await client.sb.storage
+      .from('veloce-assets')
+      .upload('_preflight/ping.txt', Buffer.from('ok'), {
+        contentType: 'text/plain',
+        upsert: true,
+      });
+    if (probeErr) {
+      console.error(`❌ Supabase Storage pre-flight failed (${client.url}): ${probeErr.message}`);
+      process.exit(1);
+    }
+    console.log('✅ Supabase Storage write verified!');
   }
 
   let postId = 'local-preview';

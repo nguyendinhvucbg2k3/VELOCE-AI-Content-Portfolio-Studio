@@ -8,8 +8,8 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="VeloceCute3D"
       component={VeloceCute3DVideo}
-      durationInFrames={540}
-      fps={30}
+      durationInFrames={270}
+      fps={15}
       width={1080}
       height={1920}
       defaultProps={DEFAULT_EPISODE_PROPS}

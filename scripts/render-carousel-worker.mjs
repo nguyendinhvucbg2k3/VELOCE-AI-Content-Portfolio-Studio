@@ -19,22 +19,31 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
+function normalizeSupabaseUrl(raw) {
+  const s = (raw || '').trim();
+  if (!s) return '';
+  const dashMatch = s.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dashMatch) return `https://${dashMatch[1]}.supabase.co`;
+  if (/^[a-z0-9]{15,30}$/i.test(s)) return `https://${s}.supabase.co`;
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    return new URL(withProto).origin;
+  } catch {
+    return withProto.replace(/\/+$/, '');
+  }
+}
+
 async function uploadToSupabase(filePath, storagePath, contentType) {
-  const url = (process.env.SUPABASE_URL || '').trim();
+  const url = normalizeSupabaseUrl(process.env.SUPABASE_URL);
   const key = (process.env.SUPABASE_SERVICE_KEY || '').trim();
   if (!url || !key) return null;
-  if (!/^https?:\/\//i.test(url)) {
-    throw new Error(
-      `SUPABASE_URL không hợp lệ. Phải bắt đầu bằng https:// (VD: https://xxxx.supabase.co).`
-    );
-  }
   const sb = createClient(url, key);
   const buf = fs.readFileSync(filePath);
   const { error } = await sb.storage.from('veloce-assets').upload(storagePath, buf, {
     contentType,
     upsert: true,
   });
-  if (error) throw new Error(`Supabase upload failed: ${error.message}`);
+  if (error) throw new Error(`Supabase upload failed (${url}): ${error.message}`);
   const { data } = sb.storage.from('veloce-assets').getPublicUrl(storagePath);
   return data.publicUrl;
 }
@@ -42,9 +51,9 @@ async function uploadToSupabase(filePath, storagePath, contentType) {
 async function main() {
   const appUrl = (process.env.VELOCE_STUDIO_URL || '').trim().replace(/\/$/, '');
   const cronSecret = (process.env.CRON_SECRET || 'veloce-cron-2026-secret').trim();
-  const sbUrl = (process.env.SUPABASE_URL || '').trim();
-  if (!appUrl || !/^https?:\/\//i.test(sbUrl)) {
-    console.error('❌ Thiếu VELOCE_STUDIO_URL hoặc SUPABASE_URL không phải dạng https://...');
+  const sbUrl = normalizeSupabaseUrl(process.env.SUPABASE_URL);
+  if (!appUrl || !sbUrl) {
+    console.error('❌ Thiếu VELOCE_STUDIO_URL hoặc SUPABASE_URL.');
     process.exit(1);
   }
 

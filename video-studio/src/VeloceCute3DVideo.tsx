@@ -14,21 +14,22 @@ import { VideoEpisodeProps } from './types';
 export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const sec = frame / fps;
 
-  // Act timeline (540 frames @ 30fps = 18 seconds)
-  // Act 1: 0..89 (3s)   -> Cute 3D Hook Comment Card
-  // Act 2: 90..329 (8s) -> 3D Isometric Clay Studio (5 Agents + Sếp VELOCE)
-  // Act 3: 330..434 (3.5s) -> Real Facebook Insights Chart + Consistent Design Tip
-  // Act 4: 435..540 (3.5s) -> Finale: All 5 Agents Done + Confetti + VELOCE CTA
-  const isAct1 = frame < 90;
-  const isAct2 = frame >= 90 && frame < 330;
-  const isAct3 = frame >= 330 && frame < 435;
-  const isAct4 = frame >= 435;
+  // Act timeline (18 seconds total, fps-independent):
+  // Act 1: 0..3s     -> Cute 3D Hook Comment Card
+  // Act 2: 3..11s    -> 3D Isometric Clay Studio (5 Agents + Sếp Antigravity)
+  // Act 3: 11..14.5s -> Real Facebook Insights Chart + Consistent Design Tip
+  // Act 4: 14.5..18s -> Finale: All 5 Agents Done + Confetti + VELOCE CTA
+  const isAct1 = sec < 3;
+  const isAct2 = sec >= 3 && sec < 11;
+  const isAct3 = sec >= 11 && sec < 14.5;
+  const isAct4 = sec >= 14.5;
 
   // Sleepy & Boop window inside Act 2
   const sleepyAgent = props.agents.find((a) => a.sleepyAtFrame) || props.agents[1];
-  const isSleepy = isAct2 && frame >= 160 && frame < 225;
-  const isBooping = isAct2 && frame >= 205 && frame < 238;
+  const isSleepy = isAct2 && sec >= 5.3 && sec < 7.5;
+  const isBooping = isAct2 && sec >= 6.8 && sec < 8.0;
 
   const bossBubbleText = isAct4
     ? props.bossLine3
@@ -40,7 +41,7 @@ export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
   const getAgentProgress = (idx: number, total: number): number => {
     if (isAct4) return total;
     if (isAct1) return 1;
-    const progressRatio = interpolate(frame, [95 + idx * 18, 315 + idx * 10], [0.2, 1], {
+    const progressRatio = interpolate(sec, [3.2 + idx * 0.6, 10.5 + idx * 0.3], [0.2, 1], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     });
@@ -49,7 +50,7 @@ export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
 
   // Insights chart SVG polyline
   const chartMax = Math.max(...props.chartPoints, 100);
-  const chartReveal = interpolate(frame, [338, 412], [0, 1], {
+  const chartReveal = interpolate(sec, [11.2, 13.7], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -65,7 +66,7 @@ export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
     .join(' ');
 
   const cardPop = spring({
-    frame: isAct1 ? frame : isAct3 ? frame - 330 : frame - 435,
+    frame: isAct1 ? frame : isAct3 ? frame - Math.round(11 * fps) : frame - Math.round(14.5 * fps),
     fps,
     config: { damping: 13, stiffness: 110 },
   });
