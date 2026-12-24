@@ -236,20 +236,16 @@ export const Cute3DStage: React.FC<StageProps> = ({
     <ThreeCanvas
       width={width}
       height={height}
-      shadows
       camera={{ position: [9.0, 8.6, 9.4], fov: 35 }}
       style={{ position: 'absolute', inset: 0 }}
     >
-      {/* Warm Pastel Studio Lighting */}
-      <ambientLight intensity={0.95} color="#FFF8F0" />
-      <hemisphereLight args={['#E0F2FE', '#FDE68A', 0.65]} />
+      {/* Warm Pastel Studio Lighting (optimized for fast software WebGL) */}
+      <ambientLight intensity={1.0} color="#FFF8F0" />
+      <hemisphereLight args={['#E0F2FE', '#FDE68A', 0.7]} />
       <directionalLight
         position={[6, 12, 8]}
-        intensity={1.15}
+        intensity={1.1}
         color="#FFFBEB"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
       />
       <pointLight position={[-5, 4, 4]} intensity={0.45} color="#93C5FD" />
 
