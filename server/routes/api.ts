@@ -671,12 +671,20 @@ apiRouter.post('/cron/:action', async (req, res) => {
   }
 
   if (req.params.action === 'publish-due') {
+    if (state.settings.autoPilotEnabled === false) {
+      return res.json({ ok: true, action: 'publish-due', paused: true, processed: [] });
+    }
     const nowMs = Date.now();
-    const duePosts = state.posts.filter(
-      (p) => p.status === 'APPROVED' && new Date(p.scheduledAt).getTime() <= nowMs + 15 * 60 * 1000
-    );
+    const isFullAuto = state.settings.autoMode === 'MODE_2_FULL_AUTO';
+    const duePosts = state.posts.filter((p) => {
+      if (p.status === 'PUBLISHED') return false;
+      if (!isFullAuto && p.status !== 'APPROVED') return false;
+      // Guard: never publish a 3D video post as text-only before MP4 is rendered
+      if (p.format === 'REEL_VIDEO_9x16' && !p.videoUrl) return false;
+      return new Date(p.scheduledAt).getTime() <= nowMs + 15 * 60 * 1000;
+    });
     const results: any[] = [];
-    for (const post of duePosts) {
+    for (const post of duePosts.slice(0, 2)) {
       const r = await publishPostToFacebook(
         state.settings.fbPageId || '',
         state.settings.fbPageAccessToken || '',
@@ -686,6 +694,12 @@ apiRouter.post('/cron/:action', async (req, res) => {
         post.status = 'PUBLISHED';
         post.fbPostId = r.fbPostId;
         post.errorMessage = undefined;
+        if (state.settings.consistency) {
+          state.settings.consistency.streakDay = Math.min(
+            state.settings.consistency.streakTarget || 90,
+            (state.settings.consistency.streakDay || 1) + 1
+          );
+        }
       } else {
         post.status = 'FAILED';
         post.errorMessage = r.error;
@@ -1190,6 +1204,7 @@ apiRouter.post('/cron/publish-linkedin-due', async (req, res) => {
     const liStatus = p.linkedinStatus || p.status;
     if (!isFullAuto && liStatus !== 'APPROVED') return false;
     if (liStatus === 'PUBLISHED' || p.linkedinPostUrn) return false;
+    if (p.format === 'REEL_VIDEO_9x16' && !p.videoUrl) return false;
     const schedMs = new Date(p.linkedinScheduledAt || p.scheduledAt).getTime();
     return Number.isFinite(schedMs) && schedMs <= nowMs + 15 * 60 * 1000;
   });

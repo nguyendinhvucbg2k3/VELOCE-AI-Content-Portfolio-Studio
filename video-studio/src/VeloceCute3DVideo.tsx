@@ -166,8 +166,7 @@ export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(224, 242, 254, 0.58)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(224, 242, 254, 0.82)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -386,8 +385,7 @@ export const VeloceCute3DVideo: React.FC<VideoEpisodeProps> = (props) => {
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(255, 249, 242, 0.88)',
-            backdropFilter: 'blur(8px)',
+            background: 'rgba(255, 249, 242, 0.94)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',

@@ -129,7 +129,7 @@ async function main() {
     delete episodeProps.voiceoverFile;
   }
 
-  // 3. Write props JSON and invoke Remotion 3D render (720x1280 HD 9:16 + concurrency=4 -> ~5x faster on GitHub Actions)
+  // 3. Write props JSON and invoke Remotion 3D render (810x1440 HD+ 9:16 exact even dimensions for H264 + concurrency=4)
   const propsTmp = path.join(OUT_DIR, `${postId}_props.json`);
   const mp4Out = cli.out ? path.resolve(cli.out) : path.join(OUT_DIR, `${postId}.mp4`);
   fs.writeFileSync(propsTmp, JSON.stringify(episodeProps, null, 2), 'utf-8');
@@ -142,7 +142,7 @@ async function main() {
     mp4Out,
     `--props=${propsTmp}`,
     '--gl=angle',
-    '--scale=0.667',
+    '--scale=0.75',
     '--concurrency=4',
   ];
   if (cli.frames) {
