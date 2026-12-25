@@ -679,8 +679,13 @@ apiRouter.post('/cron/:action', async (req, res) => {
     const duePosts = state.posts.filter((p) => {
       if (p.status === 'PUBLISHED') return false;
       if (!isFullAuto && p.status !== 'APPROVED') return false;
-      // Guard: never publish a 3D video post as text-only before MP4 is rendered
-      if (p.format === 'REEL_VIDEO_9x16' && !p.videoUrl) return false;
+      // HARD MEDIA GUARD: NEVER publish text-only posts without rendered media!
+      if (p.format === 'REEL_VIDEO_9x16') {
+        if (!p.videoUrl || !p.videoUrl.startsWith('https://')) return false;
+      } else {
+        const hasPublicImages = (p.renderedImageUrls || []).some((u) => u.startsWith('https://'));
+        if (!hasPublicImages) return false;
+      }
       return new Date(p.scheduledAt).getTime() <= nowMs + 15 * 60 * 1000;
     });
     const results: any[] = [];
@@ -1204,7 +1209,14 @@ apiRouter.post('/cron/publish-linkedin-due', async (req, res) => {
     const liStatus = p.linkedinStatus || p.status;
     if (!isFullAuto && liStatus !== 'APPROVED') return false;
     if (liStatus === 'PUBLISHED' || p.linkedinPostUrn) return false;
-    if (p.format === 'REEL_VIDEO_9x16' && !p.videoUrl) return false;
+    // HARD MEDIA GUARD: NEVER publish text-only on LinkedIn!
+    if (p.format === 'REEL_VIDEO_9x16') {
+      if (!p.videoUrl || !p.videoUrl.startsWith('https://')) return false;
+    } else {
+      const hasPdf = Boolean(p.linkedinPdfUrl && p.linkedinPdfUrl.startsWith('https://'));
+      const hasImgs = (p.renderedImageUrls || []).some((u) => u.startsWith('https://'));
+      if (!hasPdf && !hasImgs) return false;
+    }
     const schedMs = new Date(p.linkedinScheduledAt || p.scheduledAt).getTime();
     return Number.isFinite(schedMs) && schedMs <= nowMs + 15 * 60 * 1000;
   });

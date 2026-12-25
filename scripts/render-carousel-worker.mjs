@@ -57,13 +57,14 @@ async function main() {
     process.exit(1);
   }
 
+async function processOneCarouselJob(appUrl, cronSecret) {
   const jobRes = await fetch(`${appUrl}/api/v4/worker/next-carousel-job`, {
     headers: { 'x-cron-secret': cronSecret },
   });
   const job = await jobRes.json();
   if (!job.ok || !job.hasJob) {
-    console.log('No pending image-pro-max Carousel jobs right now. Exiting cleanly.');
-    return;
+    console.log('No more pending image-pro-max Carousel jobs.');
+    return false;
   }
 
   console.log(`Picked Carousel job: ${job.postId} (${job.slides.length} slides, style=${job.style})`);
@@ -135,8 +136,15 @@ async function main() {
       }),
     });
     console.log('Completed Carousel + LinkedIn PDF job:', await doneRes.json());
+    return true;
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
+  }
+}
+
+  for (let n = 0; n < 3; n++) {
+    const processed = await processOneCarouselJob(appUrl, cronSecret);
+    if (!processed) break;
   }
 }
 
