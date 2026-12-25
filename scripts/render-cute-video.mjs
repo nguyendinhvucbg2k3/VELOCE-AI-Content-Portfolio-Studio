@@ -60,20 +60,58 @@ async function getVerifiedSupabase() {
   const key = (process.env.SUPABASE_SERVICE_KEY || '').trim();
   if (!url || !key) return null;
   const sb = createClient(url, key);
-  return { sb, url };
+  return { sb, url, key };
 }
 
 async function uploadToSupabase(filePath, storagePath, contentType) {
   const client = await getVerifiedSupabase();
   if (!client) return null;
+
   const buf = fs.readFileSync(filePath);
-  const { error } = await client.sb.storage.from('veloce-assets').upload(storagePath, buf, {
-    contentType,
-    upsert: true,
-  });
-  if (error) throw new Error(`Supabase upload failed (${client.url}): ${error.message}`);
-  const { data } = client.sb.storage.from('veloce-assets').getPublicUrl(storagePath);
-  return data.publicUrl;
+  const encodedPath = storagePath
+    .split('/')
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+  const endpoint = `${client.url}/storage/v1/object/veloce-assets/${encodedPath}`;
+
+  const maxAttempts = 4;
+  let lastErr;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${client.key}`,
+          apikey: client.key,
+          'Content-Type': contentType,
+          'x-upsert': 'true',
+          Connection: 'close',
+        },
+        body: new Uint8Array(buf),
+        signal: AbortSignal.timeout(120_000),
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}: ${text}`);
+      }
+
+      const { data } = client.sb.storage.from('veloce-assets').getPublicUrl(storagePath);
+      return data.publicUrl;
+    } catch (err) {
+      const cause = err.cause?.code || err.cause?.message || '';
+      lastErr = new Error(
+        `Supabase upload failed (${client.url}, attempt ${attempt}/${maxAttempts}): ${err.message}${cause ? ` [cause: ${cause}]` : ''}`
+      );
+      console.warn(`⚠️ ${lastErr.message}`);
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 3000));
+      }
+    }
+  }
+
+  throw lastErr;
 }
 
 async function main() {
